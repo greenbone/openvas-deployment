@@ -81,6 +81,13 @@ Actions:
                                  Existing installs: --init adds missing files
                                  without overwriting nonempty settings.
 
+  --change-agent-enable         Save agent enable flag (EC scan only)
+                                 Requires --agent-enable true|false; apply with --run
+                                 Retains data; requires selector-capable artifacts
+
+  --change-gvm-api-enable       Save GVM API flag (EC scan only)
+                                 Requires --gvm-api-enable true|false; apply with --run
+
   --change-gmp-sshd-enable
                                  Change and persist whether GMP SSHD is enabled
                                  Requires --gmp-sshd-enable BOOL
@@ -233,7 +240,17 @@ Deployment options:
                                  All products/modes: IPv6 literal; default: ::
                                  Use with --init or corresponding change mode.
 
-  --gmp-sshd-enable BOOL         Enable GMP SSHD: true | false
+  --agent-enable                 Enable agents: true | false
+                                 Default: true
+                                 Use with --init or the matching change action
+                                 Only enterprise-container scan
+
+  --gvm-api-enable               Enable GVM API : true | false
+                                 Default: true
+                                 Use with --init or the matching change action
+                                 Only enterprise-container scan
+
+  --gmp-sshd-enable              Enable GMP SSHD: true | false
                                  Default: true
                                  Use with --init or the matching change action
                                  Only enterprise-container scan

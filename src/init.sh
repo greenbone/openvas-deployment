@@ -51,9 +51,9 @@ init() {
 #
 # The function ensures that the common certificate directory, OCI certificate
 # directory, product-specific certificate directory, artifact directory, image
-# directory, secrets directory, and settings directory exist.
+# directory, secrets directory, settings directory, and resources directory exist.
 #
-# Existing directories are left unchanged.
+# Existing contents are preserved; private directories are chmodded to 0700.
 #
 # Arguments:
 #   None.
@@ -69,6 +69,7 @@ init_base_folders() {
     mkdir -p "${IMAGE_DIR}"
     mkdir -p "${SECRETS_DIR}"
     mkdir -p "${SETTINGS_DIR}"
+    mkdir -p "${RESOURCES_DIR}"
     chmod 0700 "${CERT_DIR}" "${CERT_DIR_OCI}" "${CERT_DIR_PRODUCT}" \
-        "${ARTIFACT_DIR}" "${SECRETS_DIR}" "${SETTINGS_DIR}"
+        "${ARTIFACT_DIR}" "${SECRETS_DIR}" "${SETTINGS_DIR}" "${RESOURCES_DIR}"
 }
