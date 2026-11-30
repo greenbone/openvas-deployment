@@ -9,6 +9,7 @@ The utility initializes, updates, starts, stops, and manages an enterprise-conta
 > - Requires Docker Compose version 2.40.3 or higher.
 > - Requires Bash version 5.1 or higher.
 > - Requires the IPv6 stack to be enabled.
+> - /proc/sys/net/ipv6/bindv6only must be set to 0 to enable dual-stack operation by default.
 
 > [!IMPORTANT]
 > - OEC:
