@@ -71,6 +71,27 @@ validate_logging_setting() {
 }
 
 # =============================================================================
+# validate_boolean()
+# =============================================================================
+# Accepts only literal lowercase true or false.
+# Arguments: $1 - Value (unset defaults to empty); $2 - Required error message.
+# Returns: 0 silently when valid.
+# Exits: 1 if the message is missing/empty or the value is invalid; for an
+# invalid value, prints the supplied message to stderr.
+validate_boolean() {
+    local value="${1-}"
+    local error_message="${2:?Error: Validation error message is empty}"
+
+    case "${value}" in
+        true|false) ;;
+        *)
+            printf '%s\n' "${error_message}" >&2
+            exit 1
+            ;;
+    esac
+}
+
+# =============================================================================
 # validate_domain_name()
 # =============================================================================
 # Validates a DNS-style hostname, including single-label names such as

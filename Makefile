@@ -33,6 +33,8 @@ SOURCES := \
 	src/settings_osi.sh \
 	src/settings_scan_validation.sh \
 	src/settings_scan.sh \
+	src/resources_validation.sh \
+	src/resources.sh \
 	src/main.sh
 
 .PHONY: all clean

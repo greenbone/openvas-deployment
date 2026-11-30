@@ -159,6 +159,8 @@ Use one action per invocation.
 | `--change-ingress-listen-addr` | All products/modes: persist IPv4; requires `--ingress-listen-addr`. Apply separately with `--run`. |
 | `--change-ingress-listen-port` | All products/modes: persist port; requires `--ingress-listen-port`. Apply separately with `--run`. |
 | `--change-ingress-listen-addr-ipv6` | All products/modes: persist IPv6; requires `--ingress-listen-addr-ipv6`. Apply separately with `--run`. |
+| `--change-agent-enable` | EC scan only, save the agent flag; requires `--agent-enable` with `true` or `false`. Apply separately with `--run`. |
+| `--change-gvm-api-enable` | EC scan only, save the GVM API flag; requires `--gvm-api-enable` with `true` or `false`. Apply separately with `--run`. |
 | `--change-gmp-sshd-enable` | Save whether GMP SSHD is enabled; requires `--gmp-sshd-enable`. |
 | `--change-openvas-gmp-sshd-listen-addr` | Save the GMP SSHD IPv4 listen address; requires `--openvas-gmp-sshd-listen-addr`. |
 | `--change-openvas-gmp-sshd-listen-addr-ipv6` | Save the GMP SSHD IPv6 listen address; requires `--openvas-gmp-sshd-listen-addr-ipv6`. |
@@ -203,7 +205,9 @@ Use one action per invocation.
 | `--ingress-listen-addr IPv4` | All products/modes: IPv4 literal, default `0.0.0.0`. Use with `--init` or `--change-ingress-listen-addr`. Existing installs of either product (including EC scan/openvasd) must run non-overwriting `--init` to add required ingress files; loading does not supply defaults. |
 | `--ingress-listen-port PORT` | All products/modes: canonical decimal 1–65535, default `443`. Use with `--init` or `--change-ingress-listen-port`. |
 | `--ingress-listen-addr-ipv6 IPv6` | All products/modes: IPv6 literal, default `::`. Use with `--init` or `--change-ingress-listen-addr-ipv6`. |
-| `--gmp-sshd-enable BOOL` | EC scan only: literal `true` or `false`. Default: `true`. Use with `--init` or `--change-gmp-sshd-enable`. |
+| `--agent-enable` | EC scan only, literal `true` or `false`. Use with `--init` or `--change-agent-enable`. |
+| `--gvm-api-enable` | EC scan only, literal `true` or `false`. Omitted or empty at init defaults to `true`. Use with `--init` or `--change-gvm-api-enable`. |
+| `--gmp-sshd-enable` | EC scan only, literal `true` or `false`. Default: `true`. Use with `--init` or `--change-gmp-sshd-enable`. |
 | `--openvas-gmp-sshd-listen-addr IPv4` | EC scan only: IPv4 literal. Default: `0.0.0.0`. Use with `--init` or `--change-openvas-gmp-sshd-listen-addr`. |
 | `--openvas-gmp-sshd-listen-addr-ipv6 IPv6` | EC scan only: IPv6 literal. Default: `::`. Use with `--init` or `--change-openvas-gmp-sshd-listen-addr-ipv6`. |
 | `--openvas-gmp-sshd-listen-port PORT` | EC scan only: Default: `2222`. Use with `--init` or `--change-openvas-gmp-sshd-listen-port`. |

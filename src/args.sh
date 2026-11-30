@@ -150,6 +150,22 @@ parse_args() {
                 MODE='change-gmp-sshd-enable'
                 shift 1
                 ;;
+            --change-agent-enable)
+                MODE='change-agent-enable'
+                shift 1
+                ;;
+            --agent-enable)
+                AGENT_ENABLE="$2"
+                shift 2
+                ;;
+            --change-gvm-api-enable)
+                MODE='change-gvm-api-enable'
+                shift 1
+                ;;
+            --gvm-api-enable)
+                GVM_API_ENABLE="$2"
+                shift 2
+                ;;
             --change-openvas-gmp-sshd-listen-addr)
                 MODE='change-openvas-gmp-sshd-listen-addr'
                 shift 1
@@ -581,6 +597,22 @@ run() {
             exit 1
         fi
         ;;
+    change-agent-enable)
+        if [ "${PRODUCT}" == 'enterprise-container' ]; then
+            change_agent_enable "${AGENT_ENABLE}"
+        else
+            printf 'Error: Agent setting changes require enterprise-container.\n' >&2
+            exit 1
+        fi
+        ;;
+    change-gvm-api-enable)
+        if [ "${PRODUCT}" == 'enterprise-container' ]; then
+            change_gvm_api_enable "${GVM_API_ENABLE}"
+        else
+            printf 'Error: --change-gvm-api-enable requires enterprise-container.\n' >&2
+            exit 1
+        fi
+        ;;
     change-openvas-gmp-sshd-listen-addr)
         if [ "${PRODUCT}" == 'enterprise-container' ]; then
             change_gmp_sshd_setting 'OPENVAS_GMP_SSHD_LISTEN_ADDR' "${OPENVAS_GMP_SSHD_LISTEN_ADDR}"
@@ -667,7 +699,7 @@ run() {
 #
 # If PRODUCT is not already set, the function reads it from the PRODUCT file
 # in WORKING_DIR and exports the value. It then derives the package URL and
-# product-specific certificate, artifact, image, secrets, and settings
+# product-specific certificate, artifact, image, secrets, settings, and resources
 # directories.
 #
 # Arguments:
@@ -693,4 +725,5 @@ update_globals() {
     IMAGE_DIR="${WORKING_DIR}/${IMAGE_DIR_NAME}/${PRODUCT}"
     SECRETS_DIR="${WORKING_DIR}/${SECRETS_DIR_NAME}/${PRODUCT}"
     SETTINGS_DIR="${WORKING_DIR}/${SETTINGS_DIR_NAME}/${PRODUCT}"
+    RESOURCES_DIR="${WORKING_DIR}/${RESOURCES_DIR_NAME}/${PRODUCT}"
 }
