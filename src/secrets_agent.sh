@@ -16,7 +16,7 @@ init_secrets_agent() {
 
     init_secret "OPENVAS_AGENT_CONTROL_DB_PASSWORD" gen_password "${secrets_dir}"
     init_secret "OPENVAS_SKIRON_DB_PASSWORD" gen_password "${secrets_dir}"
-    init_secret "AGENT_CONTROL_USER_TOKEN_SECRET" gen_agent_control_user_token_secret "${secrets_dir}"
+    init_secret "OPENVAS_AGENT_CONTROL_USER_TOKEN_SECRET" gen_agent_control_user_token_secret "${secrets_dir}"
 }
 
 # =============================================================================
@@ -37,5 +37,5 @@ load_secrets_agent() {
 
     load_secret "OPENVAS_AGENT_CONTROL_DB_PASSWORD" "OPENVAS_AGENT_CONTROL_DB_PASSWORD" "${secrets_dir}"
     load_secret "OPENVAS_SKIRON_DB_PASSWORD" "OPENVAS_SKIRON_DB_PASSWORD" "${secrets_dir}"
-    load_secret "AGENT_CONTROL_USER_TOKEN_SECRET" "AGENT_CONTROL_USER_TOKEN_SECRET" "${secrets_dir}"
+    load_secret "OPENVAS_AGENT_CONTROL_USER_TOKEN_SECRET" "OPENVAS_AGENT_CONTROL_USER_TOKEN_SECRET" "${secrets_dir}"
 }
