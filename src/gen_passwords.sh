@@ -33,6 +33,15 @@ gen_hex() {
 }
 
 # =============================================================================
+# gen_agent_control_user_token_secret()
+# =============================================================================
+# Writes 48 random bytes as standard Base64 for Agent Control. Keep the full
+# encoding, including '+' and '/', rather than applying password filtering.
+gen_agent_control_user_token_secret() {
+    openssl rand -base64 48
+}
+
+# =============================================================================
 # gen_password()
 # =============================================================================
 # Generates a random alphanumeric password.
