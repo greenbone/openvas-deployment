@@ -34,11 +34,11 @@ parse_args() {
                 shift 1
                 ;;
             --product)
-                PRODUCT="$2"
+                PRODUCT="${2:-}"
                 shift 2
                 ;;
             --version)
-                VERSION="${2-}"
+                VERSION="${2:-}"
                 VERSION_EXPLICIT='y'
                 shift 2
                 ;;
@@ -75,35 +75,35 @@ parse_args() {
                 shift 1
                 ;;
             --domain-name)
-                DOMAIN_NAME="$2"
+                DOMAIN_NAME="${2:-}"
                 shift 2
                 ;;
             --domain-ip)
-                DOMAIN_IP="$2"
+                DOMAIN_IP="${2:-}"
                 shift 2
                 ;;
             --bridge-ingress-subnet-ipv4)
-                BRIDGE_INGRESS_SUBNET_IPV4="$2"
+                BRIDGE_INGRESS_SUBNET_IPV4="${2:-}"
                 shift 2
                 ;;
             --bridge-ingress-subnet-ipv6)
-                BRIDGE_INGRESS_SUBNET_IPV6="$2"
+                BRIDGE_INGRESS_SUBNET_IPV6="${2:-}"
                 shift 2
                 ;;
             --bridge-backends-subnet-ipv4)
-                BRIDGE_BACKENDS_SUBNET_IPV4="$2"
+                BRIDGE_BACKENDS_SUBNET_IPV4="${2:-}"
                 shift 2
                 ;;
             --bridge-backends-subnet-ipv6)
-                BRIDGE_BACKENDS_SUBNET_IPV6="$2"
+                BRIDGE_BACKENDS_SUBNET_IPV6="${2:-}"
                 shift 2
                 ;;
             --bridge-vi-proxy-subnet-ipv4)
-                BRIDGE_VI_PROXY_SUBNET_IPV4="$2"
+                BRIDGE_VI_PROXY_SUBNET_IPV4="${2:-}"
                 shift 2
                 ;;
             --bridge-vi-proxy-subnet-ipv6)
-                BRIDGE_VI_PROXY_SUBNET_IPV6="$2"
+                BRIDGE_VI_PROXY_SUBNET_IPV6="${2:-}"
                 shift 2
                 ;;
             --init-openvasd-tar)
@@ -111,15 +111,15 @@ parse_args() {
                 shift 1
                 ;;
             --metafeed-cert)
-                METAFEED_CERT="$2"
+                METAFEED_CERT="${2:-}"
                 shift 2
                 ;;
             --metafeed-key)
-                METAFEED_KEY="$2"
+                METAFEED_KEY="${2:-}"
                 shift 2
                 ;;
             --deployment-mode)
-                DEPLOYMENT_MODE="$2"
+                DEPLOYMENT_MODE="${2:-}"
                 shift 2
                 ;;
             --change-ingress-listen-addr)
@@ -135,15 +135,15 @@ parse_args() {
                 shift
                 ;;
             --ingress-listen-addr)
-                INGRESS_LISTEN_ADDR="$2"
+                INGRESS_LISTEN_ADDR="${2:-}"
                 shift 2
                 ;;
             --ingress-listen-port)
-                INGRESS_LISTEN_PORT="$2"
+                INGRESS_LISTEN_PORT="${2:-}"
                 shift 2
                 ;;
             --ingress-listen-addr-ipv6)
-                INGRESS_LISTEN_ADDR_IPV6="$2"
+                INGRESS_LISTEN_ADDR_IPV6="${2:-}"
                 shift 2
                 ;;
             --change-gmp-sshd-enable)
@@ -155,7 +155,7 @@ parse_args() {
                 shift 1
                 ;;
             --agent-enable)
-                AGENT_ENABLE="$2"
+                AGENT_ENABLE="${2:-}"
                 shift 2
                 ;;
             --change-gvm-api-enable)
@@ -163,7 +163,7 @@ parse_args() {
                 shift 1
                 ;;
             --gvm-api-enable)
-                GVM_API_ENABLE="$2"
+                GVM_API_ENABLE="${2:-}"
                 shift 2
                 ;;
             --change-openvas-gmp-sshd-listen-addr)
@@ -191,55 +191,55 @@ parse_args() {
                 shift 1
                 ;;
             --gmp-sshd-enable)
-                GMP_SSHD_ENABLE="$2"
+                GMP_SSHD_ENABLE="${2:-}"
                 shift 2
                 ;;
             --openvas-gmp-sshd-listen-addr)
-                OPENVAS_GMP_SSHD_LISTEN_ADDR="$2"
+                OPENVAS_GMP_SSHD_LISTEN_ADDR="${2:-}"
                 shift 2
                 ;;
             --openvas-gmp-sshd-listen-addr-ipv6)
-                OPENVAS_GMP_SSHD_LISTEN_ADDR_IPV6="$2"
+                OPENVAS_GMP_SSHD_LISTEN_ADDR_IPV6="${2:-}"
                 shift 2
                 ;;
             --openvas-gmp-sshd-listen-port)
-                OPENVAS_GMP_SSHD_LISTEN_PORT="$2"
+                OPENVAS_GMP_SSHD_LISTEN_PORT="${2:-}"
                 shift 2
                 ;;
             --logging-backend)
-                LOGGING_BACKEND="$2"
+                LOGGING_BACKEND="${2:-}"
                 shift 2
                 ;;
             --logging-backend-json-file-max-size)
-                LOGGING_BACKEND_JSON_FILE_MAX_SIZE="$2"
+                LOGGING_BACKEND_JSON_FILE_MAX_SIZE="${2:-}"
                 shift 2
                 ;;
             --logging-backend-json-file-max-file)
-                LOGGING_BACKEND_JSON_FILE_MAX_FILE="$2"
+                LOGGING_BACKEND_JSON_FILE_MAX_FILE="${2:-}"
                 shift 2
                 ;;
             --openvasd-client-ca)
-                OPENVASD_CLIENT_CA="$2"
+                OPENVASD_CLIENT_CA="${2:-}"
                 shift 2
                 ;;
             --openvasd-server-cert)
-                OPENVASD_SERVER_CERT="$2"
+                OPENVASD_SERVER_CERT="${2:-}"
                 shift 2
                 ;;
             --openvasd-server-key)
-                OPENVASD_SERVER_KEY="$2"
+                OPENVASD_SERVER_KEY="${2:-}"
                 shift 2
                 ;;
             --license-file)
-                LICENSE_FILE="$2"
+                LICENSE_FILE="${2:-}"
                 shift 2
                 ;;
             --oci-client-cert)
-                OCI_TLS_CLIENT_CERT="$2"
+                OCI_TLS_CLIENT_CERT="${2:-}"
                 shift 2
                 ;;
             --oci-client-key)
-                OCI_TLS_CLIENT_KEY="$2"
+                OCI_TLS_CLIENT_KEY="${2:-}"
                 shift 2
                 ;;
             --init-docker-oci)
@@ -263,7 +263,7 @@ parse_args() {
                 shift 1
                 ;;
             --feed-sync-hour)
-                GREENBONE_FEED_SYNC_JOB_HOUR="$2"
+                GREENBONE_FEED_SYNC_JOB_HOUR="${2:-}"
                 shift 2
                 ;;
             --change-admin-password)
@@ -271,7 +271,7 @@ parse_args() {
                 shift 1
                 ;;
             --admin-password)
-                GVMD_ADMIN_PASSWORD="$2"
+                GVMD_ADMIN_PASSWORD="${2:-}"
                 shift 2
                 ;;
             --update-ingress-certs)
@@ -279,11 +279,11 @@ parse_args() {
                 shift 1
                 ;;
             --ingress-server-cert)
-                INGRESS_TLS_SERVER_CERT="$2"
+                INGRESS_TLS_SERVER_CERT="${2:-}"
                 shift 2
                 ;;
             --ingress-server-key)
-                INGRESS_TLS_SERVER_KEY="$2"
+                INGRESS_TLS_SERVER_KEY="${2:-}"
                 shift 2
                 ;;
             --update-ingress-agent-control-certs)
@@ -291,11 +291,11 @@ parse_args() {
                 shift 1
                 ;;
             --ingress-agent-control-cert)
-                INGRESS_AGENT_CONTROL_CERT="$2"
+                INGRESS_AGENT_CONTROL_CERT="${2:-}"
                 shift 2
                 ;;
             --ingress-agent-control-key)
-                INGRESS_AGENT_CONTROL_KEY="$2"
+                INGRESS_AGENT_CONTROL_KEY="${2:-}"
                 shift 2
                 ;;
             --update-ingress-cert-redeploy)
@@ -307,23 +307,23 @@ parse_args() {
                 shift 1
                 ;;
             --feed-key)
-                FEED_KEY="$2"
+                FEED_KEY="${2:-}"
                 shift 2
                 ;;
             --feed-mode)
-                FEED_MODE="$2"
+                FEED_MODE="${2:-}"
                 shift 2
                 ;;
             --ccert-mode)
-                CCERT_MODE="$2"
+                CCERT_MODE="${2:-}"
                 shift 2
                 ;;
             --feed-path)
-                FEED_PATH="$2"
+                FEED_PATH="${2:-}"
                 shift 2
                 ;;
             --ccert-path)
-                CCERT_PATH="$2"
+                CCERT_PATH="${2:-}"
                 shift 2
                 ;;
             --create-openvasd-cert-tar)
@@ -359,15 +359,15 @@ parse_args() {
                 shift 1
                 ;;
             --cn-openvasd)
-                CN_OPENVASD="$2"
+                CN_OPENVASD="${2:-}"
                 shift 2
                 ;;
             --openvasd-uuid)
-                OPENVASD_UUID="$2"
+                OPENVASD_UUID="${2:-}"
                 shift 2
                 ;;
             --openvasd-port)
-                OPENVASD_PORT="$2"
+                OPENVASD_PORT="${2:-}"
                 shift 2
                 ;;
             --run)
@@ -399,7 +399,7 @@ parse_args() {
                 shift 1
                 ;;
             --service-name)
-                SERVICE_NAME="$2"
+                SERVICE_NAME="${2:-}"
                 shift 2
                 ;;
             --ps)
