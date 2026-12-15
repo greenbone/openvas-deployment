@@ -291,6 +291,7 @@ Deployment options:
                                  Only enterprise-container
 
   --feed-key FILE                Feed key file used with volume or service mode
+                                 Filename must end in .Base64 (case-sensitive)
                                  Only enterprise-container
 
   --feed-path PATH               Host feed directory used with mount mode
@@ -332,6 +333,12 @@ Administrator options:
 OCI client certificate options:
   --license-file FILE            License file containing OCI registry
                                  client certificate and key
+                                 Filename must end in .toml (case-sensitive)
+                                 [license] product must equal
+                                 "OPENVAS Enterprise Container" for
+                                 enterprise-container, or contain
+                                 "OPENVAS Security Intelligence" for
+                                 security-intelligence (case-sensitive)
 
   --oci-client-cert FILE         OCI registry client certificate
 
@@ -414,7 +421,7 @@ Initialize an enterprise-container scan deployment:
   $0 --init \\
     --product enterprise-container \\
     --license-file license.toml \\
-    --feed-key /path/to/prod-feed.key \\
+    --feed-key /path/to/prod-feed.Base64 \\
     --domain-name oec.example.com \\
     --domain-ip IP
 
@@ -423,7 +430,7 @@ Initialize an enterprise-container scan deployment with a predefined administrat
     --product enterprise-container \\
     --admin-password 'secure-password' \\
     --license-file license.toml \\
-    --feed-key /path/to/prod-feed.key \\
+    --feed-key /path/to/prod-feed.Base64 \\
     --domain-name oec.example.com \\
     --domain-ip IP
 
@@ -432,7 +439,7 @@ Initialize an enterprise-container deployment with scheduled feed synchronizatio
     --product enterprise-container \\
     --feed-sync-hour 3 \\
     --license-file license.toml \\
-    --feed-key /path/to/prod-feed.key \\
+    --feed-key /path/to/prod-feed.Base64 \\
     --domain-name oec.example.com \\
     --domain-ip IP
 
@@ -440,7 +447,7 @@ Initialize an enterprise-container with separate ingress and agent-control certi
   $0 --init \\
     --product enterprise-container \\
     --license-file license.toml \\
-    --feed-key /path/to/prod-feed.key \\
+    --feed-key /path/to/prod-feed.Base64 \\
     --ingress-server-cert /path/to/ingress.crt \\
     --ingress-server-key /path/to/ingress.key \\
     --ingress-agent-control-cert /path/to/agent-control.crt \\
@@ -534,7 +541,7 @@ Initialize the remote OpenVASD deployment:
     --product enterprise-container \\
     --cn-openvasd sensor.example.com \\
     --license-file license.toml \\
-    --feed-key key \\
+    --feed-key key.Base64 \\
     --openvasd-server-cert server.crt \\
     --openvasd-server-key server.key \\
     --openvasd-client-ca ca.crt

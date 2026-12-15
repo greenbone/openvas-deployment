@@ -9,8 +9,8 @@ set -euo pipefail
 source regress/share.sh
 
 check_req() {
-    if ! [ -f 'gsf.key' ]; then
-        echo_error "No gsf.key found"
+    if ! [ -f 'gsf.Base64' ]; then
+        echo_error "No gsf.Base64 found"
         exit 1
     elif ! [ -f 'oci-client.cert' ]; then
         echo_error "No oci-client.cert found"
@@ -37,7 +37,7 @@ gvmd_add_openvasd_host_to_etc_hosts() {
 
 init() {
     echo_task 'Test Init'
-    openvas-deployment --init --init-docker-oci --feed-key gsf.key \
+    openvas-deployment --init --init-docker-oci --feed-key gsf.Base64 \
         --oci-client-cert oci-client.cert --oci-client-key oci-client.key \
         --product enterprise-container --deployment-mode scan \
         --domain-name oec.test.test --domain-ip 127.0.0.1
@@ -47,7 +47,7 @@ init() {
 
 init_testing() {
     echo_task 'Test Init dev'
-    openvas-deployment --init --init-docker-oci --feed-key gsf.key \
+    openvas-deployment --init --init-docker-oci --feed-key gsf.Base64 \
         --oci-client-cert oci-client.cert --oci-client-key oci-client.key \
         --product enterprise-container --deployment-mode scan \
         --domain-name oec.test.test --domain-ip 127.0.0.1
@@ -57,7 +57,7 @@ init_testing() {
 
 init_dev() {
     echo_task 'Test Init dev'
-    openvas-deployment --init --init-docker-oci --feed-key gsf.key \
+    openvas-deployment --init --init-docker-oci --feed-key gsf.Base64 \
         --oci-client-cert oci-client.cert --oci-client-key oci-client.key \
         --product enterprise-container --deployment-mode scan \
         --domain-name oec.test.test --domain-ip 127.0.0.1
@@ -67,7 +67,7 @@ init_dev() {
 
 init_version() {
     echo_task 'Test Init version 0.10.1'
-    openvas-deployment --init --init-docker-oci --feed-key gsf.key \
+    openvas-deployment --init --init-docker-oci --feed-key gsf.Base64 \
         --oci-client-cert oci-client.cert --oci-client-key oci-client.key \
         --product enterprise-container --deployment-mode scan \
         --domain-name oec.test.test --domain-ip 127.0.0.1
@@ -77,7 +77,7 @@ init_version() {
 
 init_license() {
     echo_task 'Test Init license file'
-    openvas-deployment --init --init-docker-oci --feed-key gsf.key \
+    openvas-deployment --init --init-docker-oci --feed-key gsf.Base64 \
         --license-file oec-license.toml \
         --product enterprise-container --deployment-mode scan \
         --domain-name oec.test.test --domain-ip 127.0.0.1
@@ -171,7 +171,7 @@ run_openvasd_cert_tar() {
             --cn-openvasd sensor1.test.test \
             --oci-client-cert ../oci-client.cert \
             --oci-client-key ../oci-client.key \
-            --feed-key ../gsf.key \
+            --feed-key ../gsf.Base64 \
             --openvasd-server-cert server.crt \
             --openvasd-server-key server.key \
             --openvasd-client-ca ca.crt

@@ -68,7 +68,7 @@ jobs:
           OEC_LICENSE: ${{ secrets.OEC_LICENSE }}
           OSI_LICENSE: ${{ secrets.OSI_LICENSE }}
         run: |
-          printf '%s\n' "$FEED_KEY" > gsf.key
+          printf '%s\n' "$FEED_KEY" > gsf.Base64
           printf '%s\n' "$OCI_CERT" > oci-client.cert
           printf '%s\n' "$OCI_KEY" > oci-client.key
           printf '%s\n' "$OEC_LICENSE" > oec-license.toml
