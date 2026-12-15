@@ -4,9 +4,9 @@
 # Installs the configured license file and extracts the OCI TLS client
 # certificate and private key from the parsed license data.
 #
-# The function verifies that LICENSE_FILE exists, installs it into CERT_DIR_OCI
-# as license.toml, and writes the certificate and key stored in license_data to
-# client.crt and client.key.
+# The function verifies that LICENSE_FILE exists and checks its product for
+# enterprise-container and security-intelligence before installing it into
+# CERT_DIR_OCI and writing the client certificate and key.
 #
 # The resulting certificate and key paths are assigned through name references
 # to the provided OCI client certificate and key variables.
@@ -24,11 +24,15 @@
 #     Name of the variable receiving the OCI TLS client private key path.
 #     Defaults to OCI_TLS_CLIENT_KEY.
 #
+#   $4
+#     Deployment product. Defaults to PRODUCT when omitted or empty.
+#
 # Returns:
 #   None.
 #
 # Exits:
-#   1 if LICENSE_FILE is missing or does not reference an existing file.
+#   1 if LICENSE_FILE is missing, does not reference an existing file, or
+#   lacks a matching [license] product for the selected product.
 init_license_file() {
     local -n license_data="${1:-LICENSE_DATA}"
     local -n oci_tls_client_cert="${2:-OCI_TLS_CLIENT_CERT}"
@@ -39,6 +43,10 @@ init_license_file() {
         exit 1
     fi
 
+    # Expand the nameref to a scalar before the helper binds its local product,
+    # so caller-owned targets named product are not shadowed, without a subshell.
+    validate_license_product "${license_data[license.product]-}" "${4-}" || exit "$?"
+
     install -m 0600 "${LICENSE_FILE}" "${CERT_DIR_OCI}/license.toml"
 
     echo "${license_data[license.certificate.cert]}" > "${CERT_DIR_OCI}/client.crt"
@@ -47,6 +55,30 @@ init_license_file() {
     echo "${license_data[license.certificate.key]}" > "${CERT_DIR_OCI}/client.key"
     chmod 0600 "${CERT_DIR_OCI}/client.key"
     oci_tls_client_key="${CERT_DIR_OCI}/client.key"
+}
+
+# =============================================================================
+# validate_license_product()
+# =============================================================================
+# Checks the parsed license product ($1) for the deployment product ($2).
+# An omitted or empty $2 uses PRODUCT. Returns 1 on mismatch, otherwise 0.
+validate_license_product() {
+    local license_product="$1"
+    local product="${2:-${PRODUCT}}"
+    local osi_product='OPENVAS Security Intelligence'
+    if [ "${product}" = 'enterprise-container' ]; then
+        if [ "${license_product}" != 'OPENVAS Enterprise Container' ]; then
+            printf '%s\n' 'Error: --license-file requires [license] product to equal "OPENVAS Enterprise Container"' >&2
+            return 1
+        fi
+    elif [ "${product}" = 'security-intelligence' ]; then
+        # Literal prefix removal detects a substring even under nocasematch.
+        if [ "${license_product}" = "${license_product#*"${osi_product}"}" ]; then
+            printf '%s\n' 'Error: --license-file requires [license] product to contain "OPENVAS Security Intelligence"' >&2
+            return 1
+        fi
+    fi
+    return 0
 }
 
 # =============================================================================
@@ -63,7 +95,7 @@ init_license_file() {
 #
 # Arguments:
 #   $1
-#     License file path.
+#     License file path ending in .toml.
 #     Defaults to LICENSE_FILE.
 #
 #   $2
@@ -71,15 +103,18 @@ init_license_file() {
 #     Defaults to LICENSE_DATA.
 #
 # Returns:
-#   None.
-#
-# Exits:
-#   Returns 1 if a triple-quoted multiline value reaches end-of-file before its
-#   closing delimiter is found.
+#   1 if the suffix is invalid or a triple-quoted multiline value reaches
+#   end-of-file before its closing delimiter is found.
 read_license_file() {
     local file="${1:-$LICENSE_FILE}"
     local -n out="${2:-LICENSE_DATA}"
     local section key value line
+
+    # Literal suffix removal keeps this check case-sensitive under nocasematch.
+    if [ "${file%.toml}" = "${file}" ]; then
+        printf '%s\n' 'Error: --license-file requires a filename ending in .toml' >&2
+        return 1
+    fi
 
     while IFS= read -r line; do
         line="${line%$'\r'}"

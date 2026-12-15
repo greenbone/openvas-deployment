@@ -36,8 +36,8 @@ init_certs_ec() {
 # =============================================================================
 # Validates and installs the feed key for the selected product.
 #
-# The function verifies that FEED_KEY references an existing file. If the file
-# contains valid Base64-encoded data, its decoded contents are written to
+# The function verifies that FEED_KEY references an existing .Base64 file. If
+# it contains valid Base64-encoded data, its decoded contents are written to
 # CERT_DIR_PRODUCT/feed.key. Otherwise, the file is copied directly.
 #
 # The installed feed key is stored with restrictive file permissions.
@@ -49,11 +49,16 @@ init_certs_ec() {
 #   None.
 #
 # Exits:
-#   1 if FEED_KEY is not set to an existing file.
+#   1 if FEED_KEY is not an existing file or does not end in .Base64.
 init_feed_key(){
     if ! [ -f "${FEED_KEY}" ]; then
         echo "Error: --feed-key argument missing!"
         echo "Info: Feed Mount options are not implemented."
+        exit 1
+    fi
+
+    if [ "${FEED_KEY%.Base64}" = "${FEED_KEY}" ]; then
+        printf '%s\n' 'Error: --feed-key requires a filename ending in .Base64' >&2
         exit 1
     fi
 

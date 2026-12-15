@@ -165,7 +165,7 @@ Initialize the remote OpenVASD deployment:
     --cn-openvasd ${openvasd_cn} \\
     --oci-client-cert oci.crt \\
     --oci-client-key oci.key \\
-    --feed-key key \\
+    --feed-key key.Base64 \\
     --openvasd-server-cert server.crt \\
     --openvasd-server-key server.key \\
     --openvasd-client-ca ca.crt

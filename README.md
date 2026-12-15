@@ -84,7 +84,7 @@ Initialize an enterprise-container scan deployment:
 openvas-deployment --init \
   --product enterprise-container \
   --license-file license.toml \
-  --feed-key /path/to/prod-feed.key \
+  --feed-key /path/to/prod-feed.Base64 \
   --domain-name oec.example.com \
   --domain-ip IP
 ```
@@ -216,7 +216,7 @@ Use one action per invocation.
 | `--openvasd-server-cert FILE` | OpenVASD server certificate required for `--init --deployment-mode openvasd`. Only enterprise-container. |
 | `--openvasd-server-key FILE` | OpenVASD server private key required for `--init --deployment-mode openvasd`. Only enterprise-container. |
 | `--feed-mode MODE`       | Feed mode: `volume` or `service`. Default: `volume`. Only enterprise-container. |
-| `--feed-key FILE`        | Feed key file. Required for enterprise-container initialization. Base64-encoded keys are decoded before storage; other files are copied as-is. |
+| `--feed-key FILE`        | Feed key filename must end in `.Base64` (case-sensitive). Required for enterprise-container initialization. Base64-encoded contents are decoded before storage; otherwise the contents are copied as-is. |
 | `--feed-path PATH`       | Host feed directory for feed mode `mount`. The `mount` mode is currently not supported. Only enterprise-container. |
 | `--feed-sync-hour HOUR`  | Daily scheduled feed synchronization hour from `0` to `23`. Default: `3`. Only enterprise-container. |
 | `--ccert-mode MODE`      | Client certificate mode: `ca` or `cert`. Default: `ca`. Only enterprise-container. |
@@ -260,7 +260,7 @@ Avoid exposing passwords in shell history. Where practical, use an interactive s
 
 | Option                   | Description                                                                        |
 | ------------------------ | ---------------------------------------------------------------------------------- |
-| `--license-file FILE`    | License file containing the OCI registry client certificate and private key. With `--init`, this is used instead of separate OCI certificate and key files. |
+| `--license-file FILE`    | License filename must end in `.toml` (case-sensitive). Contains the OCI registry client certificate and private key. With `--init`, this is used instead of separate OCI certificate and key files. |
 | `--oci-client-cert FILE` | OCI registry client certificate. Required with `--init` when `--license-file` is not used. |
 | `--oci-client-key FILE`  | OCI registry client private key. Required with `--init` when `--license-file` is not used. |
 | `--init-docker-oci`      | Install OCI credentials into `/etc/docker/certs.d/packages.greenbone.net` using `sudo`. |
@@ -362,7 +362,7 @@ openvas-deployment --init \
   --product enterprise-container \
   --oci-client-cert /path/to/product.crt \
   --oci-client-key /path/to/product.key \
-  --feed-key /path/to/prod-feed.key \
+  --feed-key /path/to/prod-feed.Base64 \
   --domain-name oec.example.com \
   --domain-ip IP
 ```
@@ -374,7 +374,7 @@ openvas-deployment --init \
   --product enterprise-container \
   --oci-client-cert /path/to/product.crt \
   --oci-client-key /path/to/product.key \
-  --feed-key /path/to/prod-feed.key \
+  --feed-key /path/to/prod-feed.Base64 \
   --init-docker-oci \
   --domain-name oec.example.com \
   --domain-ip IP
@@ -388,7 +388,7 @@ Use `--skip-docker-oci` instead to print the root commands without executing the
 openvas-deployment --init \
   --product enterprise-container \
   --license-file license.toml \
-  --feed-key /path/to/prod-feed.key \
+  --feed-key /path/to/prod-feed.Base64 \
   --domain-name oec.example.com \
   --domain-ip IP
 ```
@@ -443,7 +443,7 @@ openvas-deployment --init \
   --product enterprise-container \
   --feed-sync-hour 3 \
   --license-file license.toml \
-  --feed-key /path/to/prod-feed.key
+  --feed-key /path/to/prod-feed.Base64
 ```
 
 For an existing deployment:
@@ -504,7 +504,7 @@ The enterprise-container scan deployment must be running because the command exe
 openvas-deployment --init \
   --product enterprise-container \
   --license-file license.toml \
-  --feed-key /path/to/prod-feed.key \
+  --feed-key /path/to/prod-feed.Base64 \
   --ingress-server-cert /path/to/ingress.crt \
   --ingress-server-key /path/to/ingress.key
 ```
@@ -581,7 +581,7 @@ openvas-deployment --init \
   --product enterprise-container \
   --cn-openvasd sensor.example.com \
   --license-file license.toml \
-  --feed-key key \
+  --feed-key key.Base64 \
   --openvasd-server-cert server.crt \
   --openvasd-server-key server.key \
   --openvasd-client-ca ca.crt
