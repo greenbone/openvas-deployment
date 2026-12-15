@@ -4,14 +4,15 @@
 # Changes the gvmd administrator password for a scan deployment.
 #
 # The function verifies that GVMD_ADMIN_PASSWORD is set, stores the password in
-# the product settings directory, and then updates the password of the admin
-# user by executing gvmd inside the configured gvmd container.
+# SECRETS_DIR/GVMD_ADMIN_PASSWORD, then updates the admin user via gvmd in the
+# configured container. Docker output goes directly to stdout and stderr;
+# command logging is bypassed because gvmd or Docker may echo the password.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   Docker exec's status.
 #
 # Exits:
 #   1 if GVMD_ADMIN_PASSWORD is not set.
@@ -23,6 +24,7 @@ change_admin_password_scan() {
         exit 1
     fi
 
+    # Keep this call out of the command log: gvmd or Docker may echo the password.
     docker exec -u "${GVMD_CONTAINER_UID}" "${GVMD_CONTAINER}" gvmd \
         --user=admin --new-password="${GVMD_ADMIN_PASSWORD}"
 }

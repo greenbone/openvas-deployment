@@ -4,27 +4,26 @@
 # Verifies that all required command-line tools and Docker services are
 # available before running deployment operations.
 #
-# The function checks for the presence of the external tools used by the
-# script. If a required tool is missing, it prints example installation
+# Checks the external tools used by the script, including tee for Docker
+# logging. If a tool is missing, it prints example installation
 # commands for several supported operating systems and terminates execution.
 #
-# It also verifies that Docker Compose is available through the Docker CLI and
-# that the Docker daemon is reachable.
+# Quiet, unlogged Docker CLI probes check Compose availability and daemon
+# reachability before workspace log setup.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   0 if all checks pass.
 #
 # Exits:
-#   1 if a required command-line tool is missing.
-#   1 if Docker Compose is not available.
-#   1 if the Docker daemon is not reachable.
+#   1 with a diagnostic if a required tool or Compose is unavailable or
+#   the Docker daemon is unreachable.
 check_requirements() {
     echo "🚀 Checking system requirements..."
     
-    for tool in docker oras openssl tar install grep sed sort tail ls curl cp less tar awk tr cat pwd base64 chmod; do
+    for tool in docker tee oras openssl tar install grep sed sort tail ls curl cp less tar awk tr cat pwd base64 chmod; do
         if ! command -v $tool > /dev/null 2>&1; then
             cat <<EOF
 Missing tool: $tool
@@ -62,12 +61,12 @@ EOF
         fi
     done
 
-    if ! docker compose version > /dev/null 2>&1; then
+    if ! command docker compose version > /dev/null 2>&1; then
         echo "Docker Compose not available"
         exit 1
     fi
     
-    if ! docker ps > /dev/null 2>&1; then
+    if ! command docker ps > /dev/null 2>&1; then
         echo "Docker not running"
         exit 1
     fi

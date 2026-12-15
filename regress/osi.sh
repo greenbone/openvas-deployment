@@ -78,19 +78,19 @@ list 'security-intelligence'
 clean 'security-intelligence'
 init_license
 certinfo 'product/certs/oci/client.key' 'product/certs/oci/client.crt'
+final_label='security-intelligence'
 if [ "${SKIP:-}" != 'run' ]; then
     run
     gen_certs_ingress
     update_ingress_certs
-    list 'security-intelligence'
-    clean 'security-intelligence'
     if [ "${RUNNER:-}" = 'self-hosted-generic-vm-amd64' ] || [ "${RUNNER:-}" = 'self-hosted-generic-vm-arm64' ]; then
+        list 'security-intelligence'
+        clean 'security-intelligence'
         init_testing
         run
-        list 'security-intelligence testing'
-        clean 'security-intelligence testing'
+        final_label='security-intelligence testing'
     fi
-else
-    list 'security-intelligence'
-    clean 'security-intelligence'
 fi
+list "$final_label"
+print_docker_command_log
+clean "$final_label"
