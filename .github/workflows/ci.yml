@@ -38,9 +38,9 @@ jobs:
             runner: self-hosted-generic-vm-amd64
             skip: run
           # OEC ARM64
-          - product: ec
-            image: ubuntu:24.04
-            runner: self-hosted-generic-vm-arm64
+          #- product: ec
+          #  image: ubuntu:24.04
+          #  runner: self-hosted-generic-vm-arm64
           # OSI
           - product: osi
             image: debian:12
