@@ -383,7 +383,7 @@ create_openvasd_cert_tar() {
 #   14. log_dir_name:
 #       Log folder name.
 #   15. log_dir_docker_name:
-#       Docker log folder anme.
+#       Docker log folder name.
 #
 # Returns:
 #   0 on successful archive creation and cleanup.
