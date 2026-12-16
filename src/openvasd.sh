@@ -447,36 +447,24 @@ create_openvasd_tar() {
         load_secrets
         load_certs
         mkdir -p "${tmp_images}"
-        local -a image_exports=(
-            openvas-scanner:openvas-openvasd.tar
-            gpg-data:openvas-gpg-data.tar
-            greenbone-feed-sync:openvas-feed-sync.tar
-            redis-server:openvas-redis.tar
-        )
-        if [ "${feed_mode}" == 'service' ]; then
-            image_exports+=(feed-key-service:openvas-feed-key-service.tar)
-        fi
+        pushd "${artifact_dir}/${VERSION}" > /dev/null || exit
+            docker save -o "${tmp_images}/openvas-openvasd.tar" \
+                "$(docker compose images | awk '$2 ~ /openvas-scanner$/ { print $5; exit }')"
 
-        local image_table image_export suffix image_id status
-        (
-            cd "${artifact_dir}/${VERSION}" || exit
-            # Keep raw columns and check Docker's status even if it emits rows.
-            image_table="$(command docker compose images)" || {
-                status=$?
-                printf 'Error: could not list Docker Compose images.\n' >&2
-                exit "${status}"
-            }
-            for image_export in "${image_exports[@]}"; do
-                suffix="${image_export%%:*}"
-                # Preserve the first repository-suffix match in table order.
-                if ! image_id="$(awk -v suffix="${suffix}" '$2 ~ (suffix "$") { print $5; exit }' <<< "${image_table}")" ||
-                    [[ -z "${image_id}" ]]; then
-                    printf 'Error: no Docker Compose image ID found for %s.\n' "${suffix}" >&2
-                    exit 1
-                fi
-                docker_logged save -o "${tmp_images}/${image_export#*:}" "${image_id}" || exit
-            done
-        ) || return $?
+            docker save -o "${tmp_images}/openvas-gpg-data.tar" \
+                "$(docker compose images | awk '$2 ~ /gpg-data$/ { print $5; exit }')"
+
+            docker save -o "${tmp_images}/openvas-feed-sync.tar" \
+                "$(docker compose images | awk '$2 ~ /greenbone-feed-sync$/ { print $5; exit }')"
+
+            docker save -o "${tmp_images}/openvas-redis.tar" \
+                "$(docker compose images | awk '$2 ~ /redis-server$/ { print $5; exit }')"
+
+            if [ "${feed_mode}" == 'service' ]; then
+                docker save -o "${tmp_images}/openvas-feed-key-service.tar" \
+                    "$(docker compose images | awk '$2 ~ /feed-key-service$/ { print $5; exit }')"
+            fi
+        popd > /dev/null
     fi
 
     rm -f "${openvasd_name}.tar.gz"
