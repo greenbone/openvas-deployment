@@ -11,20 +11,20 @@
 # import OpenVASD container images from a tar archive when running in openvasd
 # mode with OPENVASD_LOAD_IMAGES_FROM_TAR enabled.
 #
-# The function then changes to the selected artifact directory, stops any
-# existing compose stack, and starts the deployment with Docker Compose. It
-# waits for the services to become ready and reports whether deployment
-# completed successfully.
+# From the selected artifact directory, runs a best-effort Compose down with
+# orphan removal, then starts the deployment with plain progress and no ANSI
+# output. Both commands timestamp and log their output; down's stderr is
+# logged but hidden from the caller. Waits for readiness and reports the result.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   0 on success.
 #
 # Exits:
-#   1 if changing to the artifact directory fails.
-#   1 if the Docker Compose deployment fails.
+#   Nonzero if changing to the artifact directory fails.
+#   1 if Compose up fails.
 deploy() {
     load_settings
     get_latest_version
@@ -48,8 +48,8 @@ deploy() {
 
     # Run deployment
     pushd "${ARTIFACT_DIR}/${VERSION}" > /dev/null || exit
-        docker compose --env-file settings.env down --remove-orphans 2>/dev/null || true
-        if docker compose --env-file settings.env up -d --wait --wait-timeout 7200 --quiet-pull --remove-orphans ; then
+        docker_logged compose --ansi never --progress plain --env-file settings.env down --remove-orphans 2>/dev/null || true
+        if docker_logged compose --ansi never --progress plain --env-file settings.env up -d --wait --wait-timeout 7200 --quiet-pull --remove-orphans; then
             echo "OpenVAS ${PRODUCT} deployment successful!"
             if [ "${PRODUCT}" == "enterprise-container" ] && [ "${DEPLOYMENT_MODE}" == "scan" ]; then
                 echo 'Check https://localhost/feed-status (adjust hostname if needed) and wait until `Status` shows `Current`.'

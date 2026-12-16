@@ -6,16 +6,18 @@
 # The function loads the deployment settings, secrets, and certificates,
 # resolves the requested locally available product version (or the latest when
 # no version was requested), and runs Docker Compose from the corresponding
-# artifact directory to stop the deployment.
+# artifact directory to stop the deployment. Compose output is timestamped
+# on its original streams and appended to DOCKER_COMMAND_LOG.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   0 on success.
 #
 # Exits:
-#   Exits if changing to the artifact directory fails.
+#   Nonzero if entering the artifact directory fails or, under set -e,
+#   if Compose down fails.
 compose_down() {
     echo "🚀 Stopping OpenVAS ${PRODUCT}..."
 
@@ -28,7 +30,7 @@ compose_down() {
     echo "Info: Using version ${VERSION}."
 
     pushd "${ARTIFACT_DIR}/${VERSION}" > /dev/null || exit
-        docker compose --env-file settings.env down
+        docker_logged compose --ansi never --progress plain --env-file settings.env down
     popd > /dev/null
 
     echo "OpenVAS ${PRODUCT} stopped."
@@ -43,16 +45,18 @@ compose_down() {
 # The function loads the deployment settings, secrets, and certificates,
 # resolves the requested locally available product version (or the latest when
 # no version was requested), and runs Docker Compose from the corresponding
-# artifact directory with orphan and volume removal enabled.
+# artifact directory with orphan and volume removal enabled. Compose output
+# is timestamped on its original streams and appended to DOCKER_COMMAND_LOG.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   0 on success.
 #
 # Exits:
-#   Exits if changing to the artifact directory fails.
+#   Nonzero if entering the artifact directory fails or, under set -e,
+#   if Compose down fails.
 compose_down_volumes() {
     echo "🚀 Stopping OpenVAS ${PRODUCT} and removing Docker volumes..."
 
@@ -65,7 +69,7 @@ compose_down_volumes() {
     echo "Info: Using version ${VERSION}."
 
     pushd "${ARTIFACT_DIR}/${VERSION}" > /dev/null || exit
-        docker compose --env-file settings.env down --remove-orphans --volumes
+        docker_logged compose --ansi never --progress plain --env-file settings.env down --remove-orphans --volumes
     popd > /dev/null
 
     echo "OpenVAS ${PRODUCT} stopped and Docker volumes removed."
@@ -81,17 +85,19 @@ compose_down_volumes() {
 # no version was requested), and prints logs from the corresponding Docker
 # Compose stack.
 #
-# If SERVICE_NAME is set, only logs for that service are shown. Otherwise,
-# logs for all services in the compose stack are printed.
+# If SERVICE_NAME is nonempty, shows only that service's logs; otherwise shows
+# all services. Compose output streams directly without added timestamps
+# or recording in DOCKER_COMMAND_LOG.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   0 on success.
 #
 # Exits:
-#   Exits if changing to the artifact directory fails.
+#   Nonzero if entering the artifact directory fails or, under set -e,
+#   if Compose logs fails.
 compose_logs() {
     echo "🚀 Print ${PRODUCT} Logs..."
 
@@ -105,9 +111,9 @@ compose_logs() {
 
     pushd "${ARTIFACT_DIR}/${VERSION}" > /dev/null || exit
         if [ "${SERVICE_NAME}" ]; then
-            docker compose logs "${SERVICE_NAME}"
+            command docker compose logs "${SERVICE_NAME}"
         else
-            docker compose logs
+            command docker compose logs
         fi
     popd > /dev/null
 }
@@ -121,15 +127,18 @@ compose_logs() {
 # resolves the requested locally available product version (or the latest when
 # no version was requested), and runs Docker Compose from the corresponding
 # artifact directory to list all containers, including stopped containers.
+# Compose output is timestamped on its original streams and appended to
+# DOCKER_COMMAND_LOG.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   0 on success.
 #
 # Exits:
-#   Exits if changing to the artifact directory fails.
+#   Nonzero if entering the artifact directory fails or, under set -e,
+#   if Compose ps fails.
 compose_ps() {
     echo "🚀 Print ${PRODUCT} Container..."
 
@@ -142,7 +151,7 @@ compose_ps() {
     echo "Info: Using version ${VERSION}."
 
     pushd "${ARTIFACT_DIR}/${VERSION}" > /dev/null || exit
-        docker compose ps -a
+        docker_logged compose ps -a
     popd > /dev/null
 }
 
@@ -156,19 +165,21 @@ compose_ps() {
 # and certificates, and runs Docker Compose from the corresponding artifact
 # directory to force-recreate the specified container.
 #
-# Optionally, the function can follow the container logs after recreation.
+# Recreation output is timestamped and appended to DOCKER_COMMAND_LOG.
+# Any logs followed afterward stream directly without timestamps added by
+# the utility or recording in DOCKER_COMMAND_LOG.
 #
 # Arguments:
-#   $1  Name of the container or Compose service to recreate.
-#   $2  Optional. Set to "y" to follow the container logs after recreation.
-#       Defaults to "n".
+#   $1  Required Compose service name.
+#   $2  Optional. Only literal "y" follows logs after recreation.
+#       Omitted or empty defaults to "n".
 #
 # Returns:
-#   None.
+#   0 on success.
 #
 # Exits:
-#   Exits if the container argument is missing or changing to the artifact
-#   directory fails.
+#   Nonzero if the service name is missing or empty, entering the artifact
+#   directory fails, or a Compose command fails under set -e.
 compose_recreate_container() {
     local container="${1:?Error: container argument is required}"
     local log="${2:-n}"
@@ -182,9 +193,9 @@ compose_recreate_container() {
     load_certs
 
     pushd "${ARTIFACT_DIR}/${VERSION}" > /dev/null || exit
-        docker compose --env-file settings.env up -d --force-recreate "${container}"
+        docker_logged compose --ansi never --progress plain --env-file settings.env up -d --force-recreate "${container}"
         if [ "${log}" == "y" ]; then
-            docker compose --env-file settings.env logs -f "${container}"
+            command docker compose --env-file settings.env logs --no-color -f "${container}"
         fi
     popd > /dev/null
 }
@@ -228,3 +239,60 @@ init_docker_oci() {
         echo "install -m 0600 ${CERT_DIR_OCI}/client.key ${DOCKER_CERTS}/client.key"
     fi
 }
+
+# =============================================================================
+# ts()
+# =============================================================================
+# Prefixes stdin records with local YYYY-MM-DD HH:MM:SS on stdout. Preserves
+# whitespace, blank lines, and a final nonempty fragment; omits NUL bytes.
+#
+# Arguments:
+#   None.
+#
+# Returns:
+#   Loop status (last printf status, or 0 if no records were read).
+ts() {
+    local line
+
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        printf '%(%Y-%m-%d %H:%M:%S)T %s\n' -1 "${line}"
+    done
+}
+
+# =============================================================================
+# docker_logged()
+# =============================================================================
+# Executes a Docker command and logs its timestamped output.
+#
+# The command and its arguments are timestamped and appended to
+# DOCKER_COMMAND_LOG before execution.
+#
+# Standard output and standard error are timestamped independently,
+# appended to the same log file, and forwarded to their respective
+# original output streams.
+#
+# Both logging workers are awaited before returning to ensure that
+# pending output is processed. Logging worker exit statuses are ignored,
+# and ordering between the two streams is not guaranteed.
+#
+# Arguments:
+#   All arguments are forwarded unchanged to Docker.
+#
+# Returns:
+#   The exit status of the Docker command.
+docker_logged() (
+    local status=0 stdout_pid stderr_pid
+
+    printf '\n######## [INFO] Executing: docker %s ########\n\n' "$*" | ts >> "${DOCKER_COMMAND_LOG}"
+
+    exec > >(ts | tee -a "${DOCKER_COMMAND_LOG}")
+    stdout_pid=$!
+    exec 2> >(ts | tee -a "${DOCKER_COMMAND_LOG}" >&2)
+    stderr_pid=$!
+
+    command docker "$@" || status=$?
+
+    exec 1>&- 2>&-
+    wait "${stderr_pid}" "${stdout_pid}" || :
+    return "${status}"
+)

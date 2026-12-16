@@ -3,10 +3,9 @@
 # =============================================================================
 # Initializes the working environment for the selected OpenVAS product.
 #
-# The function verifies whether WORKING_DIR already exists and optionally skips
-# initialization or asks for confirmation before overwriting existing setup
-# data. It then creates the required base directories and initializes product
-# credentials, certificates, settings, secrets, and Docker OCI configuration.
+# Sets up the base directories, including the Docker log directories, before
+# initializing product credentials, certificates, settings, secrets, and
+# Docker OCI configuration. Prints progress and a completion message.
 #
 # If LICENSE_FILE is provided, license-based initialization is used; otherwise,
 # OCI client certificates are initialized.
@@ -18,18 +17,14 @@
 #   None.
 #
 # Returns:
-#   None.
-#
-# Exits:
-#   0 if WORKING_DIR exists and SKIP_INIT_IF_EXIST is set to 'y'.
-#   1 if WORKING_DIR exists and the user declines to continue.
+#   0 on success; 1 if base directory setup fails.
 init() {
     echo "🚀 Init OpenVAS ${PRODUCT}..."
     if [ "${PRODUCT}" == 'enterprise-container' ]; then
         echo "Info: Using mode ${DEPLOYMENT_MODE}."
     fi
 
-    init_base_folders
+    init_base_folders || return 1
     if [ "${LICENSE_FILE}" ]; then
         read_license_file
         init_license_file
@@ -51,25 +46,21 @@ init() {
 #
 # The function ensures that the common certificate directory, OCI certificate
 # directory, product-specific certificate directory, artifact directory, image
-# directory, secrets directory, settings directory, and resources directory exist.
+# directory, secrets directory, settings directory, resources directory, and
+# Docker log directories exist. It does not create or alter the log file.
 #
-# Existing contents are preserved; private directories are chmodded to 0700.
+# Existing contents are preserved. All listed directories, including the image
+# directory, are requested with mode 0700.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   0 on success; 1 if directory setup fails.
 init_base_folders() {
     echo "Info: Init ${STORE_DIR_NAME} folder"
-    mkdir -p "${CERT_DIR}"
-    mkdir -p "${CERT_DIR_OCI}"
-    mkdir -p "${CERT_DIR_PRODUCT}"
-    mkdir -p "${ARTIFACT_DIR}"
-    mkdir -p "${IMAGE_DIR}"
-    mkdir -p "${SECRETS_DIR}"
-    mkdir -p "${SETTINGS_DIR}"
-    mkdir -p "${RESOURCES_DIR}"
-    chmod 0700 "${CERT_DIR}" "${CERT_DIR_OCI}" "${CERT_DIR_PRODUCT}" \
-        "${ARTIFACT_DIR}" "${SECRETS_DIR}" "${SETTINGS_DIR}" "${RESOURCES_DIR}"
+    # List parents explicitly so they also receive the requested mode.
+    install -d -m 0700 -- "${CERT_DIR}" "${CERT_DIR_OCI}" "${CERT_DIR_PRODUCT}" \
+        "${ARTIFACT_DIR}" "${IMAGE_DIR}" "${SECRETS_DIR}" "${SETTINGS_DIR}" \
+        "${RESOURCES_DIR}" "${LOG_DIR}" "${LOG_DIR_DOCKER}" || return 1
 }

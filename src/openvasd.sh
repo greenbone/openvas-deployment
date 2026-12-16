@@ -10,17 +10,20 @@
 # If the instance is ready, the function copies the Enterprise-Container client
 # certificate, client private key, and CA certificate into the gvmd container,
 # adjusts their permissions, and invokes gvmd to create the OpenVASD scanner.
+# On success it removes the staged TLS files. Docker output is timestamped
+# on its original streams and appended to DOCKER_COMMAND_LOG.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   Status of the Docker cleanup command if reached.
 #
 # Exits:
 #   1 if CN_OPENVASD is not set.
 #   1 if OPENVASD_PORT is not set.
 #   1 if the OpenVASD readiness endpoint does not return HTTP status 200.
+#   Nonzero if a Docker command fails under set -e.
 add_openvasd() {
     if ! [ "${CN_OPENVASD}" ]; then
         echo "Error: --cn-openvasd argument missing. Required for --add-openvasd !"
@@ -54,29 +57,29 @@ add_openvasd() {
         exit 1
     fi
 
-    docker exec -u "0" "${GVMD_CONTAINER}" install -d -m 0700 \
+    docker_logged exec -u "0" "${GVMD_CONTAINER}" install -d -m 0700 \
         -o "${GVMD_CONTAINER_UID}" \
         "/tmp/openvasd_crt"
 
-    docker cp "${CERT_DIR_PRODUCT}/client.key" "${GVMD_CONTAINER}:/tmp/openvasd_crt/client.key"
-    docker cp "${CERT_DIR_PRODUCT}/client.crt" "${GVMD_CONTAINER}:/tmp/openvasd_crt/client.crt"
-    docker cp "${CERT_DIR_PRODUCT}/ca.crt" "${GVMD_CONTAINER}:/tmp/openvasd_crt/ca.crt"
+    docker_logged cp "${CERT_DIR_PRODUCT}/client.key" "${GVMD_CONTAINER}:/tmp/openvasd_crt/client.key"
+    docker_logged cp "${CERT_DIR_PRODUCT}/client.crt" "${GVMD_CONTAINER}:/tmp/openvasd_crt/client.crt"
+    docker_logged cp "${CERT_DIR_PRODUCT}/ca.crt" "${GVMD_CONTAINER}:/tmp/openvasd_crt/ca.crt"
 
-    docker exec -u "0" "${GVMD_CONTAINER}" \
+    docker_logged exec -u "0" "${GVMD_CONTAINER}" \
         chown "${GVMD_CONTAINER_UID}" \
         "/tmp/openvasd_crt/client.key" \
         "/tmp/openvasd_crt/client.crt" \
         "/tmp/openvasd_crt/ca.crt"
 
-    docker exec -u "0" "${GVMD_CONTAINER}" \
+    docker_logged exec -u "0" "${GVMD_CONTAINER}" \
         chmod 0600 "/tmp/openvasd_crt/client.key"
 
-    docker exec -u "0" "${GVMD_CONTAINER}" \
+    docker_logged exec -u "0" "${GVMD_CONTAINER}" \
         chmod 0644 \
         "/tmp/openvasd_crt/client.crt" \
         "/tmp/openvasd_crt/ca.crt"
 
-    docker exec -u "${GVMD_CONTAINER_UID}" "${GVMD_CONTAINER}" gvmd \
+    docker_logged exec -u "${GVMD_CONTAINER_UID}" "${GVMD_CONTAINER}" gvmd \
         --create-scanner="${OPENVASD_NAME}-${OPENVASD_PORT}" \
         --scanner-host="${CN_OPENVASD}" \
         --scanner-port="${OPENVASD_PORT}" \
@@ -85,7 +88,7 @@ add_openvasd() {
         --scanner-key-pub="/tmp/openvasd_crt/client.crt" \
         --scanner-key-priv="/tmp/openvasd_crt/client.key"
 
-    docker exec -u "0" "${GVMD_CONTAINER}" rm -rf "/tmp/openvasd_crt"
+    docker_logged exec -u "0" "${GVMD_CONTAINER}" rm -rf "/tmp/openvasd_crt"
 }
 
 # =============================================================================
@@ -297,44 +300,58 @@ create_openvasd_cert_tar() {
 # =============================================================================
 # Creates a gzip-compressed deployment archive for an OpenVASD sensor.
 #
-# The function validates the OpenVASD common name, retrieves the latest
-# product version, and assembles a deployment directory in a temporary
-# location with restricted permissions (0700).
+# The function loads the configured settings, validates that the OpenVASD
+# common name is not empty, retrieves the latest product version, and
+# assembles a deployment directory in a temporary location with
+# restricted permissions (0700).
 #
 # The deployment directory contains:
 #   - OCI certificates.
 #   - OpenVASD-specific product certificates and the feed key.
 #   - Product artifacts for the latest version.
 #   - A copy of the configured settings directory.
-#   - The current deployment script.
+#   - An empty Docker log directory.
+#   - A copy of the current deployment script.
 #   - Optionally, Docker images required for deployment.
 #
+# The OpenVASD certificate directory is identified by replacing dots
+# in the common name with underscores.
+#
 # The settings directory is copied without modifying the source files.
-# The archive's root PRODUCT setting is initialized to
-# "enterprise-container", while DEPLOYMENT_MODE is set to "openvasd"
-# in the product-specific settings directory.
+# The following settings are initialized within the deployment directory:
+#   - PRODUCT:          "enterprise-container" in the store directory.
+#   - DEPLOYMENT_MODE:  "openvasd" in the product-specific settings directory.
+#   - OPENVASD_CN:      The supplied OpenVASD common name in the
+#                       product-specific settings directory.
 #
 # If image inclusion is enabled, the function loads the required secrets
-# and certificates and exports the following Docker images:
-#   - openvas-scanner
-#   - gpg-data
-#   - greenbone-feed-sync
-#   - redis-server
+# and certificates, creates the product-specific image directory, and
+# exports the following Docker images as individual tar archives:
+#   - openvas-scanner      -> openvas-openvasd.tar
+#   - gpg-data             -> openvas-gpg-data.tar
+#   - greenbone-feed-sync  -> openvas-feed-sync.tar
+#   - redis-server         -> openvas-redis.tar
 #
-# The feed-key-service image is additionally exported when feed_mode is
-# set to "service".
+# If feed_mode is set to "service", the following image is also exported:
+#   - feed-key-service     -> openvas-feed-key-service.tar
+#
+# Image identifiers are obtained from the output of "docker compose images"
+# in the latest version's artifact directory. The first matching image
+# identifier for each repository is passed to "docker save".
 #
 # The resulting archive is named <openvasd_name>.tar.gz, where dots in
 # the OpenVASD common name are replaced with dashes. It is written to
-# the current working directory, replacing an existing archive with
+# the current working directory, replacing any existing archive with
 # the same name.
 #
-# Archive creation uses a restrictive umask (077). The temporary
-# deployment directory is removed after the archive command completes.
+# Archive creation uses a restrictive umask (077) within a subshell.
+# The temporary deployment directory is removed at the end of the
+# function. Cleanup is not guaranteed if execution terminates early.
 #
-# Arguments:
+# Arguments (omitted or empty inputs use the listed globals):
 #   1. cn_openvasd:
-#      OpenVASD common name used for certificate lookup and archive naming.
+#      OpenVASD common name used for certificate lookup, settings
+#      initialization, and archive naming.
 #      Defaults to CN_OPENVASD.
 #   2. cert_dir_product:
 #      Source directory containing product certificates and the feed key.
@@ -368,21 +385,29 @@ create_openvasd_cert_tar() {
 #       Name of the settings directory inside the archive.
 #       Defaults to SETTINGS_DIR_NAME.
 #   12. product:
-#       Product name used for the deployment directory layout and
-#       product-specific settings, certificates, artifacts, and images.
+#       Product name used for the product-specific settings,
+#       certificate, artifact, and image directory layout.
 #       Defaults to PRODUCT.
 #   13. settings_dir:
 #       Source directory containing deployment settings to be copied
-#       into the product-specific settings directory.
+#       into the archive's settings directory.
 #       Defaults to SETTINGS_DIR.
+#   14. log_dir_name:
+#       Name of the log directory inside the deployment store directory.
+#       Defaults to LOG_DIR_NAME.
+#   15. log_dir_docker_name:
+#       Name of the Docker log subdirectory inside the log directory.
+#       Defaults to LOG_DIR_DOCKER_NAME.
 #
 # Returns:
-#   No explicit return value. Creates a gzip-compressed tar archive
-#   in the current working directory.
+#   Exit status of the final temporary directory cleanup command.
+#   Without set -e, failures in preceding commands may not be reflected
+#   in the function's return status.
 #
 # Exits:
 #   1 if the OpenVASD common name is empty.
-#   Exits if changing to the temporary or artifact directory fails.
+#   Nonzero if entering the temporary or artifact directory fails.
+#   Nonzero if a command failure triggers termination under set -e.
 create_openvasd_tar() {
     load_settings
     local cn_openvasd="${1:-$CN_OPENVASD}"
@@ -398,6 +423,8 @@ create_openvasd_tar() {
     local settings_dir_name="${11:-$SETTINGS_DIR_NAME}"
     local product="${12:-$PRODUCT}"
     local settings_dir="${13:-$SETTINGS_DIR}"
+    local log_dir_name="${14:-$LOG_DIR_NAME}"
+    local log_dir_docker_name="${15:-$LOG_DIR_DOCKER_NAME}"
 
     if ! [ "${cn_openvasd}" ]; then
         echo "Error: --cn-openvasd argument missing. Required for --create-openvasd-certs !"
@@ -417,6 +444,8 @@ create_openvasd_tar() {
     local tmp_images="${tmp_dir}/${store_dir_name}/${image_dir_name}/${product}"
 
     pushd "${tmp_dir}" > /dev/null || exit
+        mkdir -m 0700 "${store_dir_name}"
+        mkdir -p "${store_dir_name}/${log_dir_name}/${log_dir_docker_name}"
         mkdir -p "${store_dir_name}/${settings_dir_name}"
         mkdir -p "${store_dir_name}/${cert_dir_name}/${product}"
         mkdir -p "${store_dir_name}/${artifact_dir_name}/${product}"
@@ -458,7 +487,6 @@ create_openvasd_tar() {
                 docker save -o "${tmp_images}/openvas-feed-key-service.tar" \
                     "$(docker compose images | awk '$2 ~ /feed-key-service$/ { print $5; exit }')"
             fi
-
         popd > /dev/null
     fi
 
@@ -475,13 +503,14 @@ create_openvasd_tar() {
 #
 # The function verifies that an OpenVASD scanner UUID is provided and then
 # executes gvmd inside the configured gvmd container to remove the scanner
-# identified by that UUID.
+# identified by that UUID. Docker output is timestamped on its original
+# streams and appended to DOCKER_COMMAND_LOG.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   None.
+#   Docker exec's status.
 #
 # Exits:
 #   1 if OPENVASD_UUID is not set.
@@ -491,24 +520,26 @@ del_openvasd() {
         exit 1
     fi
 
-    docker exec -u "${GVMD_CONTAINER_UID}" "${GVMD_CONTAINER}" gvmd --delete-scanner="${OPENVASD_UUID}"
+    docker_logged exec -u "${GVMD_CONTAINER_UID}" "${GVMD_CONTAINER}" gvmd --delete-scanner="${OPENVASD_UUID}"
 }
 
 # =============================================================================
 # get_openvasds()
 # =============================================================================
-# Lists the OpenVASD scanners configured in gvmd.
+# Lists the scanners configured in gvmd.
 #
 # The function executes gvmd inside the configured gvmd container using the
-# configured container user and prints the registered scanner entries.
+# configured container user. --get-scanners does not filter by type.
+# The list goes to stdout; Docker output is timestamped on its original
+# streams and appended to DOCKER_COMMAND_LOG.
 #
 # Arguments:
 #   None.
 #
 # Returns:
-#   Writes the configured scanner list to standard output.
+#   Docker exec's status.
 get_openvasds() {
-    docker exec -u "${GVMD_CONTAINER_UID}" "${GVMD_CONTAINER}" gvmd --get-scanners
+    docker_logged exec -u "${GVMD_CONTAINER_UID}" "${GVMD_CONTAINER}" gvmd --get-scanners
 }
 
 # =============================================================================
@@ -537,12 +568,13 @@ init_openvasd_tar() {
 #
 # The function checks for each expected Docker image archive and loads available
 # images using docker load. Missing image archives are skipped and reported as
-# informational messages.
+# informational messages. Docker output is timestamped on its original streams
+# and appended to DOCKER_COMMAND_LOG.
 #
 # The feed key service image is loaded only when the feed mode is set to
 # 'service'.
 #
-# Arguments:
+# Arguments (omitted or empty inputs use the listed globals):
 #   1. image_dir:
 #      Directory containing the Docker image archives.
 #      Defaults to IMAGE_DIR.
@@ -561,42 +593,41 @@ init_openvasd_tar() {
 #       Loaded only when feed_mode is set to 'service'.
 #
 # Returns:
-#   None.
+#   0 if all attempted loads succeed, including when archives are skipped.
 #
 # Exits:
-#   Does not exit when image archives are missing. Missing files are skipped
-#   with an informational message.
+#   Nonzero if Docker load fails under set -e.
 load_openvasd_images() {
     local image_dir="${1:-$IMAGE_DIR}"
     local feed_mode="${2:-$FEED_MODE}"
 
     if [ -f "${image_dir}/openvas-openvasd.tar" ]; then
-        docker load -i "${image_dir}/openvas-openvasd.tar"
+        docker_logged load -i "${image_dir}/openvas-openvasd.tar"
     else
         echo "Info: Image ${image_dir}/openvas-openvasd.tar not found. Skip!"
     fi
 
     if [ -f "${image_dir}/openvas-gpg-data.tar" ]; then
-        docker load -i "${image_dir}/openvas-gpg-data.tar"
+        docker_logged load -i "${image_dir}/openvas-gpg-data.tar"
     else
         echo "Info: Image ${image_dir}/openvas-gpg-data.tar not found. Skip!"
     fi
 
     if [ -f "${image_dir}/openvas-feed-sync.tar" ]; then
-        docker load -i "${image_dir}/openvas-feed-sync.tar"
+        docker_logged load -i "${image_dir}/openvas-feed-sync.tar"
     else
         echo "Info: Image ${image_dir}/openvas-feed-sync.tar not found. Skip!"
     fi
 
     if [ -f "${image_dir}/openvas-redis.tar" ]; then
-        docker load -i "${image_dir}/openvas-redis.tar"
+        docker_logged load -i "${image_dir}/openvas-redis.tar"
     else
         echo "Info: Image ${image_dir}/openvas-redis.tar not found. Skip!"
     fi
 
     if [ "${feed_mode}" == 'service' ]; then
         if [ -f "${image_dir}/openvas-feed-key-service.tar" ]; then
-            docker load -i "${image_dir}/openvas-feed-key-service.tar"
+            docker_logged load -i "${image_dir}/openvas-feed-key-service.tar"
         else
             echo "Info: Image ${image_dir}/openvas-feed-key-service.tar not found. Skip!"
         fi

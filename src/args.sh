@@ -452,7 +452,7 @@ parse_args() {
 #   None.
 #
 # Returns:
-#   None.
+#   The dispatched handler's status (show_help for an empty MODE).
 #
 # Notes:
 #   If MODE is empty, show_help is called. Unsupported product-specific modes

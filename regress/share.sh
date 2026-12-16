@@ -23,6 +23,14 @@ list() {
     tree product
 }
 
+# Call before cleanup removes the workspace and its command log.
+print_docker_command_log() {
+    echo_task 'Show Docker command log'
+    if [ -f 'product/log/docker/command.log' ]; then
+        cat 'product/log/docker/command.log'
+    fi
+}
+
 update_ingress_certs() {
     echo_task 'Test update ingress certs'
     openvas-deployment --update-ingress-certs --update-ingress-cert-redeploy \
