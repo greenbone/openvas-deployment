@@ -629,8 +629,6 @@ cd sensor-example-com
 tar xzf ../sensor-example-com.tar.gz
 ```
 
-Set up the Docker command log directories as described under [Log options](#log-options).
-
 Docker daemon still needs the registry client certificate contained in the archive, install it with:
 
 ```bash
