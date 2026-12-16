@@ -106,6 +106,6 @@ support_pkg() {
     echo_task 'Test support pkg'
 
     local archive
-    archive="$(openvas-deployment --support-pkg)"
+    archive="$(openvas-deployment --support-pkg | tail -n 1)"
     tar -tvzf "${archive}"
 }
