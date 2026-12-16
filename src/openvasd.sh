@@ -380,6 +380,10 @@ create_openvasd_cert_tar() {
 #       Source directory containing deployment settings to be copied
 #       into the product-specific settings directory.
 #       Defaults to SETTINGS_DIR.
+#   14. log_dir_name:
+#       Log folder name.
+#   15. log_dir_docker_name:
+#       Docker log folder anme.
 #
 # Returns:
 #   0 on successful archive creation and cleanup.
@@ -404,6 +408,8 @@ create_openvasd_tar() {
     local settings_dir_name="${11:-$SETTINGS_DIR_NAME}"
     local product="${12:-$PRODUCT}"
     local settings_dir="${13:-$SETTINGS_DIR}"
+    local log_dir_name="${14:-$LOG_DIR_NAME}"
+    local log_dir_docker_name="${15:-$LOG_DIR_DOCKER_NAME}"
 
     if ! [ "${cn_openvasd}" ]; then
         echo "Error: --cn-openvasd argument missing. Required for --create-openvasd-certs !"
@@ -423,6 +429,7 @@ create_openvasd_tar() {
     local tmp_images="${tmp_dir}/${store_dir_name}/${image_dir_name}/${product}"
 
     pushd "${tmp_dir}" > /dev/null || exit
+        mkdir -p "${store_dir_name}/${log_dir_name}/${log_dir_docker_name}"
         mkdir -p "${store_dir_name}/${settings_dir_name}"
         mkdir -p "${store_dir_name}/${cert_dir_name}/${product}"
         mkdir -p "${store_dir_name}/${artifact_dir_name}/${product}"
