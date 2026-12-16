@@ -75,6 +75,7 @@ change_bridge_vi_proxy
 list_versions
 list_local_versions
 list 'security-intelligence'
+print_docker_command_log
 clean 'security-intelligence'
 init_license
 certinfo 'product/certs/oci/client.key' 'product/certs/oci/client.crt'
@@ -85,6 +86,7 @@ if [ "${SKIP:-}" != 'run' ]; then
     update_ingress_certs
     if [ "${RUNNER:-}" = 'self-hosted-generic-vm-amd64' ] || [ "${RUNNER:-}" = 'self-hosted-generic-vm-arm64' ]; then
         list 'security-intelligence'
+        print_docker_command_log
         clean 'security-intelligence'
         init_testing
         run
@@ -92,5 +94,5 @@ if [ "${SKIP:-}" != 'run' ]; then
     fi
 fi
 list "$final_label"
-clean "$final_label"
 print_docker_command_log
+clean "$final_label"
