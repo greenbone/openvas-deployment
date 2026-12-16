@@ -111,9 +111,9 @@ compose_logs() {
 
     pushd "${ARTIFACT_DIR}/${VERSION}" > /dev/null || exit
         if [ "${SERVICE_NAME}" ]; then
-            command docker compose logs --no-color "${SERVICE_NAME}"
+            command docker compose logs "${SERVICE_NAME}"
         else
-            command docker compose logs --no-color
+            command docker compose logs
         fi
     popd > /dev/null
 }
@@ -254,8 +254,8 @@ init_docker_oci() {
 ts() {
     local line
 
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        printf '%(%Y-%m-%d %H:%M:%S)T %s\n' -1 "$line"
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        printf '%(%Y-%m-%d %H:%M:%S)T %s\n' -1 "${line}"
     done
 }
 
@@ -273,5 +273,6 @@ ts() {
 #   Docker's status. Log workers are asynchronous and best effort; their
 #   status is not reported and ordering between streams is not guaranteed.
 docker_logged() {
-    command docker "$@" > >(ts | tee -a "$DOCKER_COMMAND_LOG") 2> >(ts | tee -a "$DOCKER_COMMAND_LOG" >&2)
+    printf '\n######## [INFO] Executing: docker %s ########\n\n' "$*" | ts >> "${DOCKER_COMMAND_LOG}"
+    command docker "$@" > >(ts | tee -a "${DOCKER_COMMAND_LOG}") 2> >(ts | tee -a "${DOCKER_COMMAND_LOG}" >&2)
 }
