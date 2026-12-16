@@ -406,6 +406,10 @@ parse_args() {
                 MODE='ps'
                 shift 1
                 ;;
+            --support-pkg)
+                MODE='support-pkg'
+                shift
+                ;;
             --dev)
                 DEV_STAGE_URL_PREFIX='-dev/dev'
                 shift 1
@@ -459,7 +463,6 @@ parse_args() {
 #   print a diagnostic and terminate with exit status 1.
 run() {
     check_requirements
-
     update_globals
 
     case "${MODE}" in
@@ -685,6 +688,9 @@ run() {
         ;;
     ps)
         compose_ps
+        ;;
+    support-pkg)
+        support_package "${PWD}"
         ;;
     '')
         show_help

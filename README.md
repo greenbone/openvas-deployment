@@ -40,6 +40,7 @@ The utility initializes, updates, starts, stops, and manages an enterprise-conta
 - [Actions](#actions)
 - [Deployment options](#deployment-options)
 - [Log options](#log-options)
+- [Support package](#support-package)
 - [Administrator options](#administrator-options)
 - [OCI client certificate options](#oci-client-certificate-options)
 - [Ingress certificate options](#ingress-certificate-options)
@@ -53,9 +54,9 @@ The utility initializes, updates, starts, stops, and manages an enterprise-conta
 
 ## Installation
 
-The utility requires Bash, a reachable Docker daemon, Docker Compose 2.40.3 or newer, ORAS, OpenSSL, `tar`, `curl`, `less`, `awk`, and standard core utilities such as `install`, `grep`, `sed`, `sort`, `base64`, and `chmod`. The release archive also requires `zstd`/`unzstd` for extraction.
+The utility requires Bash, OpenSSL, `tar`, `curl`, `less`, `awk`, and standard core utilities such as `install`, `grep`, `sed`, `sort`, `base64`, and `chmod`. Deployment operations and `--support-pkg` require ORAS, the Docker CLI, Docker Compose 2.40.3 or newer, and a reachable Docker daemon. The release archive also requires `zstd`/`unzstd` for extraction.
 
-The deployment state is stored in `./product` relative to the directory from which `openvas-deployment` is run. Run subsequent `--update`, `--run`, `--logs`, `--ps`, `--down`, and management commands from the same directory used for `--init`.
+The deployment state is stored in `./product` relative to the directory from which `openvas-deployment` is run. Run subsequent `--update`, `--run`, `--logs`, `--ps`, `--support-pkg`, `--down`, and management commands from the same directory used for `--init`.
 
 ## Download
 
@@ -172,6 +173,7 @@ Use one action per invocation.
 | `--run`                   | Start or redeploy the configured deployment using the latest locally downloaded product version. |
 | `--logs`                  | Show deployment logs. Optionally restrict the output to one service with `--service-name`. |
 | `--ps`                    | Show the deployment status, including stopped containers.                                  |
+| `--support-pkg`           | Export deployment diagnostics to a local support archive.                                  |
 | `--down`                  | Stop the deployment.                                                                       |
 | `--down-volumes`          | Stop the deployment and remove its Docker volumes and orphaned containers.                 |
 | `--update-ingress-certs`  | Replace the ingress TLS certificate and private key. Requires both ingress certificate options. |
@@ -247,6 +249,22 @@ Show logs for one service:
 openvas-deployment --logs \
   --service-name SERVICE
 ```
+
+## Support package
+
+Run this from an initialized workspace with a downloaded deployment:
+
+```bash
+openvas-deployment --support-pkg
+```
+
+This invocation uses the configured product's latest locally downloaded artifact. It collects container diagnostics with Compose from that artifact directory, using the same deployment settings as `--run`. Network diagnostics include only networks whose `com.docker.compose.project` label matches the selected product name; networks with other project labels are not included.
+
+If the shared requirements check or initial `docker info` fails, the command exits without changing staged diagnostics or creating an archive. After those checks, Docker probes are best effort: later failures, including Compose errors or a daemon disconnect, can leave partial diagnostics and probe errors in the archive.
+
+After preflight, the command removes and recreates `product/log/support_package/` with mode `0700`, then collects diagnostics there and leaves them in place. The archive includes all of `product/log/`, including any existing Docker command log and unrelated logs. Other log files are not changed, and symlinks are stored without following them. On success, the command prints the absolute path to `support-<UTC-timestamp>.tar.gz` in the directory where you invoked it. The archive is created with mode `0600`.
+
+**Review the entire archive before sharing it.** Container inspection output and any included logs can contain credentials or other sensitive data.
 
 ## Administrator options
 

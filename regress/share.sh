@@ -101,3 +101,11 @@ certinfo() {
     openssl pkey -in "$key" -text -noout >/dev/null
     openssl x509 -in "$cert" -text -noout >/dev/null
 }
+
+support_pkg() {
+    echo_task 'Test support pkg'
+
+    local archive
+    archive="$(openvas-deployment --support-pkg)"
+    tar -tvzf "${archive}"
+}

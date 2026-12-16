@@ -8,7 +8,8 @@ OpenVAS Deployment
 
 Support for enterprise-container and security-intelligence
 
-Requires Bash 5.1+, Docker Compose 2.40.3+, ORAS, and a reachable Docker daemon.
+Requires Bash 5.1+. Deployment operations and --support-pkg require the
+Docker CLI, Docker Compose 2.40.3+, ORAS, and a reachable Docker daemon.
 
 Info:
   There are several examples further down.
@@ -132,6 +133,8 @@ Actions:
                                  Optional: --service-name
 
   --ps                           Show deployment status
+
+  --support-pkg                  Export local deployment diagnostics
 
   --down                         Stop the deployment
 
@@ -501,6 +504,10 @@ Show logs and status:
   $0 --logs
   $0 --logs --service-name SERVICE
   $0 --ps
+
+
+Export a support package from an initialized workspace with a downloaded version:
+  $0 --support-pkg
 
 
 Stop the deployment:
