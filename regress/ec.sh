@@ -279,9 +279,11 @@ fi
 list_versions
 list_local_versions
 list 'Openvasd scan version 0.10.1'
+print_docker_command_log
 clean 'Openvasd scan version 0.10.1'
 init
 list 'Openvasd scan'
+print_docker_command_log
 clean 'Openvasd scan'
 init_license
 certinfo 'product/certs/oci/client.key' 'product/certs/oci/client.crt'
@@ -308,10 +310,12 @@ if [ "${SKIP:-}" != 'run' ]; then
     run_openvasd_tar_with_images
     if [ "${RUNNER:-}" = 'self-hosted-generic-vm-amd64' ] || [ "${RUNNER:-}" = 'self-hosted-generic-vm-arm64' ]; then
         list 'Openvasd scan'
+        print_docker_command_log
         clean 'Openvasd scan'
         init_testing
         run
         list 'Openvasd scan testing'
+        print_docker_command_log
         clean 'Openvasd scan testing'
         init_dev
         run
@@ -319,5 +323,5 @@ if [ "${SKIP:-}" != 'run' ]; then
     fi
 fi
 list "$final_label"
-clean "$final_label"
 print_docker_command_log
+clean "$final_label"
