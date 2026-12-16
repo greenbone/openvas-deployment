@@ -319,5 +319,5 @@ if [ "${SKIP:-}" != 'run' ]; then
     fi
 fi
 list "$final_label"
-print_docker_command_log
 clean "$final_label"
+print_docker_command_log
