@@ -444,6 +444,7 @@ create_openvasd_tar() {
     local tmp_images="${tmp_dir}/${store_dir_name}/${image_dir_name}/${product}"
 
     pushd "${tmp_dir}" > /dev/null || exit
+        mkdir -m 0700 "${store_dir_name}"
         mkdir -p "${store_dir_name}/${log_dir_name}/${log_dir_docker_name}"
         mkdir -p "${store_dir_name}/${settings_dir_name}"
         mkdir -p "${store_dir_name}/${cert_dir_name}/${product}"
