@@ -9,7 +9,8 @@
 # commands for several supported operating systems and terminates execution.
 #
 # Quiet, unlogged Docker CLI probes check Compose availability and daemon
-# reachability before workspace log setup.
+# reachability before workspace log setup. Ask for the server version without
+# enumerating containers.
 #
 # Arguments:
 #   None.
@@ -66,7 +67,7 @@ EOF
         exit 1
     fi
     
-    if ! command docker ps > /dev/null 2>&1; then
+    if ! command docker version --format '{{.Server.Version}}' > /dev/null 2>&1; then
         echo "Docker not running"
         exit 1
     fi

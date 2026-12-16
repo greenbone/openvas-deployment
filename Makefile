@@ -35,13 +35,14 @@ SOURCES := \
 	src/settings_scan.sh \
 	src/resources_validation.sh \
 	src/resources.sh \
+	src/support_package.sh \
 	src/main.sh
 
-.PHONY: all clean
+.PHONY: all check-syntax clean
 
 all: $(OUTPUT)
 
-$(OUTPUT): $(SOURCES)
+$(OUTPUT): Makefile $(SOURCES)
 	@echo '#!/usr/bin/env bash' > $@
 	@echo 'set -euo pipefail' >> $@
 	@echo >> $@
@@ -51,6 +52,9 @@ $(OUTPUT): $(SOURCES)
 	done
 	@chmod +x $@
 	@echo "Created $@"
+
+check-syntax: $(OUTPUT)
+	@for src in $(SOURCES) $(OUTPUT); do bash -n "$$src" || exit; done
 
 clean:
 	rm -f $(OUTPUT)
