@@ -300,46 +300,58 @@ create_openvasd_cert_tar() {
 # =============================================================================
 # Creates a gzip-compressed deployment archive for an OpenVASD sensor.
 #
-# The function validates the OpenVASD common name, retrieves the latest
-# product version, and assembles a deployment directory in a temporary
-# location with restricted permissions (0700).
+# The function loads the configured settings, validates that the OpenVASD
+# common name is not empty, retrieves the latest product version, and
+# assembles a deployment directory in a temporary location with
+# restricted permissions (0700).
 #
 # The deployment directory contains:
 #   - OCI certificates.
 #   - OpenVASD-specific product certificates and the feed key.
 #   - Product artifacts for the latest version.
 #   - A copy of the configured settings directory.
-#   - The current deployment script.
+#   - An empty Docker log directory.
+#   - A copy of the current deployment script.
 #   - Optionally, Docker images required for deployment.
 #
+# The OpenVASD certificate directory is identified by replacing dots
+# in the common name with underscores.
+#
 # The settings directory is copied without modifying the source files.
-# The archive's root PRODUCT setting is initialized to
-# "enterprise-container", while DEPLOYMENT_MODE is set to "openvasd"
-# in the product-specific settings directory.
+# The following settings are initialized within the deployment directory:
+#   - PRODUCT:          "enterprise-container" in the store directory.
+#   - DEPLOYMENT_MODE:  "openvasd" in the product-specific settings directory.
+#   - OPENVASD_CN:      The supplied OpenVASD common name in the
+#                       product-specific settings directory.
 #
 # If image inclusion is enabled, the function loads the required secrets
-# and certificates and exports the following Docker images:
-#   - openvas-scanner
-#   - gpg-data
-#   - greenbone-feed-sync
-#   - redis-server
+# and certificates, creates the product-specific image directory, and
+# exports the following Docker images as individual tar archives:
+#   - openvas-scanner      -> openvas-openvasd.tar
+#   - gpg-data             -> openvas-gpg-data.tar
+#   - greenbone-feed-sync  -> openvas-feed-sync.tar
+#   - redis-server         -> openvas-redis.tar
 #
-# The feed-key-service image is additionally exported when feed_mode is
-# set to "service". The image listing bypasses the logger to preserve the
-# raw table columns, and listing stderr remains visible. Image save output
-# is timestamped and logged in the source workspace, not in the archive.
+# If feed_mode is set to "service", the following image is also exported:
+#   - feed-key-service     -> openvas-feed-key-service.tar
+#
+# Image identifiers are obtained from the output of "docker compose images"
+# in the latest version's artifact directory. The first matching image
+# identifier for each repository is passed to "docker save".
 #
 # The resulting archive is named <openvasd_name>.tar.gz, where dots in
 # the OpenVASD common name are replaced with dashes. It is written to
-# the current working directory, replacing an existing archive with
+# the current working directory, replacing any existing archive with
 # the same name.
 #
-# Archive creation uses a restrictive umask (077). The temporary
-# deployment directory is removed on success.
+# Archive creation uses a restrictive umask (077) within a subshell.
+# The temporary deployment directory is removed at the end of the
+# function. Cleanup is not guaranteed if execution terminates early.
 #
 # Arguments (omitted or empty inputs use the listed globals):
 #   1. cn_openvasd:
-#      OpenVASD common name used for certificate lookup and archive naming.
+#      OpenVASD common name used for certificate lookup, settings
+#      initialization, and archive naming.
 #      Defaults to CN_OPENVASD.
 #   2. cert_dir_product:
 #      Source directory containing product certificates and the feed key.
@@ -373,26 +385,29 @@ create_openvasd_cert_tar() {
 #       Name of the settings directory inside the archive.
 #       Defaults to SETTINGS_DIR_NAME.
 #   12. product:
-#       Product name used for the deployment directory layout and
-#       product-specific settings, certificates, artifacts, and images.
+#       Product name used for the product-specific settings,
+#       certificate, artifact, and image directory layout.
 #       Defaults to PRODUCT.
 #   13. settings_dir:
 #       Source directory containing deployment settings to be copied
-#       into the product-specific settings directory.
+#       into the archive's settings directory.
 #       Defaults to SETTINGS_DIR.
 #   14. log_dir_name:
-#       Log folder name.
+#       Name of the log directory inside the deployment store directory.
+#       Defaults to LOG_DIR_NAME.
 #   15. log_dir_docker_name:
-#       Docker log folder name.
+#       Name of the Docker log subdirectory inside the log directory.
+#       Defaults to LOG_DIR_DOCKER_NAME.
 #
 # Returns:
-#   0 on successful archive creation and cleanup.
-#   Nonzero if the image listing, lookup, or save fails.
+#   Exit status of the final temporary directory cleanup command.
+#   Without set -e, failures in preceding commands may not be reflected
+#   in the function's return status.
 #
 # Exits:
 #   1 if the OpenVASD common name is empty.
-#   Nonzero if entering the temporary directory or a command such as tar
-#   fails under set -e.
+#   Nonzero if entering the temporary or artifact directory fails.
+#   Nonzero if a command failure triggers termination under set -e.
 create_openvasd_tar() {
     load_settings
     local cn_openvasd="${1:-$CN_OPENVASD}"
