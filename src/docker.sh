@@ -262,17 +262,37 @@ ts() {
 # =============================================================================
 # docker_logged()
 # =============================================================================
-# Runs Docker with unchanged stdin. Requires the initialized log layout.
-# Each stream is timestamped and teed to its original destination and
-# appended to DOCKER_COMMAND_LOG. Stdin and argv are not logged separately.
+# Executes a Docker command and logs its timestamped output.
+#
+# The command and its arguments are timestamped and appended to
+# DOCKER_COMMAND_LOG before execution.
+#
+# Standard output and standard error are timestamped independently,
+# appended to the same log file, and forwarded to their respective
+# original output streams.
+#
+# Both logging workers are awaited before returning to ensure that
+# pending output is processed. Logging worker exit statuses are ignored,
+# and ordering between the two streams is not guaranteed.
 #
 # Arguments:
-#   $@  Arguments forwarded unchanged to Docker.
+#   All arguments are forwarded unchanged to Docker.
 #
 # Returns:
-#   Docker's status. Log workers are asynchronous and best effort; their
-#   status is not reported and ordering between streams is not guaranteed.
-docker_logged() {
+#   The exit status of the Docker command.
+docker_logged() (
+    local status=0 stdout_pid stderr_pid
+
     printf '\n######## [INFO] Executing: docker %s ########\n\n' "$*" | ts >> "${DOCKER_COMMAND_LOG}"
-    command docker "$@" > >(ts | tee -a "${DOCKER_COMMAND_LOG}") 2> >(ts | tee -a "${DOCKER_COMMAND_LOG}" >&2)
-}
+
+    exec > >(ts | tee -a "${DOCKER_COMMAND_LOG}")
+    stdout_pid=$!
+    exec 2> >(ts | tee -a "${DOCKER_COMMAND_LOG}" >&2)
+    stderr_pid=$!
+
+    command docker "$@" || status=$?
+
+    exec 1>&- 2>&-
+    wait "${stderr_pid}" "${stdout_pid}" || :
+    return "${status}"
+)
