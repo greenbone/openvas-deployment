@@ -175,21 +175,38 @@ support_prepare_deployment() {
 #
 # Arguments:
 #   $1 - Absolute invocation workspace and archive destination directory.
+#   $2 - Encrypt the completed archive (y/n, default n).
 #
 # Uses LOG_DIR as the source directory.
 #
 # Returns:
-#   0 on success; nonzero if archive creation or path output fails.
+#   0 on success; nonzero if creation, encryption or path output fails.
 support_write_archive() (
-    local invocation_dir="$1"
-    local archive="${invocation_dir%/}/support-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+    local invocation_dir="$1" encrypt="${2-n}" timestamp archive archive_fd
+    timestamp="$(date -u +%Y%m%dT%H%M%SZ)" || return 1
+    archive="${invocation_dir%/}/support-${timestamp}.tar.gz"
 
+    # Refuse special files too: noclobber alone can still open a FIFO.
+    # Keep the exclusive descriptor so tar never reopens a colliding path.
+    set -C
+    if [[ -e "${archive}" || -L "${archive}" ]] || ! exec {archive_fd}>"${archive}"; then
+        printf 'Error: Cannot create new support archive: %s\n' "${archive}" >&2
+        return 1
+    fi
     trap 'rm -f -- "${archive}"' EXIT
-
-    tar -C "${LOG_DIR}" -czf "${archive}" . || return 1
-
+    set +C
+    # A default ACL can override umask. Restrict the still-empty file before
+    # writing any diagnostics, including when a failed encryption retains it.
+    chmod 0600 "${archive}" || return 1
+    tar -C "${LOG_DIR}" -czf - . >&"${archive_fd}" || return 1
+    # From here on a failed encryption must preserve the complete archive.
     trap - EXIT
-    printf '%s\n' "${archive}"
+    exec {archive_fd}>&-
+    if [[ "${encrypt}" == y ]]; then
+        support_encrypt_archive "${archive}"
+    else
+        printf '%s\n' "${archive}"
+    fi
 )
 
 # =============================================================================
@@ -200,17 +217,18 @@ support_write_archive() (
 #
 # Arguments:
 #   $1 - Absolute invocation workspace path.
+#   $2 - Encrypt the completed archive (y/n, default n).
 #
 # Returns:
 #   0 on success, including later probe failures; nonzero if setup, daemon
-#   preflight, staging, or archive creation fails.
+#   preflight, staging, archive creation or requested encryption fails.
 #
 # Side effects:
 #   After preflight, recreates the support package directory with mode 0700.
 #   Staged diagnostics remain after collection. Archives the full log directory
 #   and prints the new archive path on success.
 support_package() (
-    local workspace="$1" support_package_dir="${LOG_DIR_SUPPORT_PACKAGE}" docker_info
+    local workspace="$1" encrypt="${2-n}" support_package_dir="${LOG_DIR_SUPPORT_PACKAGE}" docker_info
 
     umask 077
     support_check_paths "${support_package_dir}" || return 1
@@ -226,5 +244,5 @@ support_package() (
     rm -rf -- "${support_package_dir}"
     mkdir -p -- "${support_package_dir}"
     support_collect "${support_package_dir}" "${docker_info}"
-    support_write_archive "${workspace}"
+    support_write_archive "${workspace}" "${encrypt}"
 )
