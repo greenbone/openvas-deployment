@@ -135,6 +135,7 @@ Actions:
   --ps                           Show deployment status
 
   --support-pkg                  Export local deployment diagnostics
+                                 Optional: --encrypt
 
   --down                         Stop the deployment
 
@@ -326,6 +327,8 @@ Deployment options:
 Log options:
   --service-name SERVICE         Restrict --logs to one Docker Compose service
 
+  --encrypt                      Only with --support-pkg, off by default.
+
 
 Administrator options:
   --admin-password PASSWORD      Administrator password used during
@@ -508,6 +511,9 @@ Show logs and status:
 
 Export a support package from an initialized workspace with a downloaded version:
   $0 --support-pkg
+
+Export for the embedded support recipient (provision and rebuild first):
+  $0 --support-pkg --encrypt
 
 
 Stop the deployment:

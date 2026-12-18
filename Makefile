@@ -35,6 +35,7 @@ SOURCES := \
 	src/settings_scan.sh \
 	src/resources_validation.sh \
 	src/resources.sh \
+	src/support_encryption.sh \
 	src/support_package.sh \
 	src/main.sh
 
