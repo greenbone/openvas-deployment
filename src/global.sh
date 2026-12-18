@@ -49,6 +49,8 @@ RESOURCES_DIR="${WORKING_DIR}/${RESOURCES_DIR_NAME}/${PRODUCT}"
 
 # Runtime
 MODE=''
+# shellcheck disable=SC2034 # Read by args.sh in the assembled script.
+SUPPORT_ENCRYPT='n'
 VERSION=''
 VERSION_EXPLICIT='n'
 FEED_KEY='None'

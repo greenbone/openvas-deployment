@@ -410,6 +410,10 @@ parse_args() {
                 MODE='support-pkg'
                 shift
                 ;;
+            --encrypt)
+                SUPPORT_ENCRYPT='y'
+                shift
+                ;;
             --dev)
                 DEV_STAGE_URL_PREFIX='-dev/dev'
                 shift 1
@@ -462,6 +466,10 @@ parse_args() {
 #   If MODE is empty, show_help is called. Unsupported product-specific modes
 #   print a diagnostic and terminate with exit status 1.
 run() {
+    if [[ "${SUPPORT_ENCRYPT}" == y && "${MODE}" != support-pkg ]]; then
+        printf 'Error: --encrypt requires --support-pkg.\n' >&2
+        exit 2
+    fi
     check_requirements
     update_globals
 
@@ -690,7 +698,7 @@ run() {
         compose_ps
         ;;
     support-pkg)
-        support_package "${PWD}"
+        support_package "${PWD}" "${SUPPORT_ENCRYPT}"
         ;;
     '')
         show_help

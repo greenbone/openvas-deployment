@@ -173,7 +173,7 @@ Use one action per invocation.
 | `--run`                   | Start or redeploy the configured deployment using the latest locally downloaded product version. |
 | `--logs`                  | Show deployment logs. Optionally restrict the output to one service with `--service-name`. |
 | `--ps`                    | Show the deployment status, including stopped containers.                                  |
-| `--support-pkg`           | Export deployment diagnostics to a local support archive.                                  |
+| `--support-pkg`           | Export deployment diagnostics to a local support archive. Optional: [`--encrypt`](#optional-encrypted-support-package) with a provisioned build. |
 | `--down`                  | Stop the deployment.                                                                       |
 | `--down-volumes`          | Stop the deployment and remove its Docker volumes and orphaned containers.                 |
 | `--update-ingress-certs`  | Replace the ingress TLS certificate and private key. Requires both ingress certificate options. |
@@ -265,6 +265,14 @@ If the shared requirements check or initial `docker info` fails, the command exi
 After preflight, the command removes and recreates `product/log/support_package/` with mode `0700`, then collects diagnostics there and leaves them in place. The archive includes all of `product/log/`, including any existing Docker command log and unrelated logs. Other log files are not changed, and symlinks are stored without following them. On success, the command prints the absolute path to `support-<UTC-timestamp>.tar.gz` in the directory where you invoked it. The archive is created with mode `0600`.
 
 **Review the entire archive before sharing it.** Container inspection output and any included logs can contain credentials or other sensitive data.
+
+### Optional encrypted support package
+
+Encryption is **off by default**. Only use this option with a build provisioned for the intended support recipient:
+
+```bash
+openvas-deployment --support-pkg --encrypt
+```
 
 ## Administrator options
 
