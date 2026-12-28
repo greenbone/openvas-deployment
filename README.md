@@ -275,6 +275,33 @@ Encryption is **off by default**. Only use this option with a build provisioned 
 openvas-deployment --support-pkg --encrypt
 ```
 
+To provision a different recipient, run `bash /path/to/openvas-deployment/support-keys/gen_support_keys.sh` from an empty directory outside the repository. It writes `support.key`, `support.pub`, `support.crt` and `support.sha256` there. Keep the unencrypted private key `support.key` with the support recipient for decryption.
+
+Replace the `SUPPORT_RECIPIENT_CERT` and `SUPPORT_RECIPIENT_SPKI_SHA256` assignments in `src/support_encryption.sh` with the script's printed output, then run `make` in the repository. Keep the previous private key to decrypt packages created for the previous recipient.
+
+### Extract a support package
+
+Run the standalone extractor from the directory where you want the logs. For encrypted packages, keep the matching `support.key` in that directory.
+
+```bash
+bash /path/to/openvas-deployment/support-keys/extract_support_pkg.sh support-20261228T120000Z.tar.gz.cms
+```
+
+The script also accepts plain `.tar.gz` packages without a key. Both formats extract to `./support-20261228T120000Z/` in this example. The script keeps the original package and refuses to overwrite an existing directory.
+
+### Test support package encryption in CI
+
+The full EC and OSI pull request tests generate temporary recipients. To test the embedded recipient, create a GitHub environment named `support-regression`, restrict deployments to the default branch and require reviewer approval. Add the complete contents of each file as an environment secret. Keep the private key out of repository-wide secrets.
+
+| Environment secret | File |
+| --- | --- |
+| `SUPPORT_PRIVATE_KEY` | `support.key` |
+| `SUPPORT_PUBLIC_KEY` | `support.pub` |
+| `SUPPORT_CERT` | `support.crt` |
+| `SUPPORT_SHA256` | `support.sha256` |
+
+Run **Actions → CI → Run workflow** on the default branch. Use clean, isolated self-hosted runners for these jobs. CI mounts the four files read-only and removes them after the run. Both Debian 13 tests check the keys, certificate and fingerprint against the installed build, decrypt the package and compare the extracted diagnostics with the originals.
+
 ## Administrator options
 
 | Option                      | Description                                                                          |

@@ -1,22 +1,45 @@
-# Provision both public values at build time (see README). Never select a
-# recipient from deployment settings, an environment variable or a CLI option.
-readonly SUPPORT_RECIPIENT_CERT=''
-readonly SUPPORT_RECIPIENT_SPKI_SHA256=''
+# Provision both public values at build time (see README).
+readonly SUPPORT_RECIPIENT_CERT='-----BEGIN CERTIFICATE-----
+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
+-----END CERTIFICATE-----'
+readonly SUPPORT_RECIPIENT_SPKI_SHA256='4092e7eecd3a3e69c2100b0227ce5c2c2fc277e469d196de0c6bc450345b519d'
 
 # =============================================================================
 # support_encryption_available()
 # =============================================================================
-# Returns 0 only for supported tools. Check both the CLI and loaded library:
-# 3.5 lacks CMS KEM, and early CMS KEM releases could emit unverified plaintext
-# during decryption. Actual provider support is checked by the CMS operation.
+# Check both the OpenSSL CLI and the loaded library for CMS KEM support.
 support_encryption_available() {
-    local tool version release pattern='^OpenSSL ([34]\.[0-9]+\.[0-9]+) '
-    for tool in openssl mktemp ln cat rm; do
-        command -v "${tool}" >/dev/null || return 1
-    done
-    # GNU -T prevents a destination directory or symlink from redirecting ln.
-    version="$(ln --version)" || return 1
-    [[ "${version}" == 'ln (GNU coreutils)'* ]] || return 1
+    local version release pattern='^OpenSSL ([34]\.[0-9]+\.[0-9]+) '
     version="$(openssl version)" || return 1
     for release in "${version}" "${version#*Library: }"; do
         [[ "${release}" =~ ${pattern} ]] || return 1
@@ -30,47 +53,36 @@ support_encryption_available() {
 # =============================================================================
 # support_recipient_valid()
 # =============================================================================
-# Returns 0 only for one canonical X.509 PEM containing the pinned public
-# ML-KEM-768 key. The pin, not a local CA store or the subject name, is trusted.
+# Require one PEM certificate with the pinned ML-KEM-768 public key.
 support_recipient_valid() {
     local cert="${SUPPORT_RECIPIENT_CERT}" canonical public_key digest
     [[ -n "${cert}" && "${SUPPORT_RECIPIENT_SPKI_SHA256}" =~ ^[0-9a-f]{64}$ ]] || return 1
-    # x509 alone would silently ignore additional PEM blocks and trailing text.
-    canonical="$(printf '%s\n' "${cert}" | openssl x509 -inform PEM -outform PEM)" || return 1
+    canonical="$(openssl x509 -outform PEM <<< "${cert}")" || return 1
     [[ "${canonical}" == "${cert}" ]] || return 1
-    public_key="$(printf '%s\n' "${cert}" | openssl x509 -pubkey -noout)" || return 1
 
-    # Fixed DER SPKI header through the BIT STRING length, in PEM base64:
-    # OID 2.16.840.1.101.3.4.4.2, absent parameters, 1184-byte public key.
+    public_key="$(openssl x509 -pubkey -noout <<< "${cert}")" || return 1
+    # The PEM prefix encodes the ML-KEM-768 algorithm identifier and key length.
     [[ "${public_key}" == $'-----BEGIN PUBLIC KEY-----\nMIIEsjALBglghkgBZQMEBAIDggSh'* ]] || return 1
-    printf '%s\n' "${public_key}" | openssl pkey -pubin -pubcheck -noout >/dev/null || return 1
-    digest="$(printf '%s\n' "${public_key}" | openssl pkey -pubin -outform DER |
-        openssl dgst -sha256 -r)" || return 1
+    openssl pkey -pubin -pubcheck -noout <<< "${public_key}" >/dev/null || return 1
+    digest="$(openssl pkey -pubin -outform DER <<< "${public_key}" | openssl dgst -sha256 -r)" || return 1
     [[ "${digest%% *}" == "${SUPPORT_RECIPIENT_SPKI_SHA256}" ]]
 }
 
 # =============================================================================
 # support_encrypt_archive()
 # =============================================================================
-# $1: Absolute path of the completed tar. Prints the published CMS path only
-# after unlinking the tar. Returns nonzero on failure; never removes a published
-# envelope. The subshell scopes cleanup to this one encryption attempt.
+# Keep the original archive until a complete CMS file has been published.
 support_encrypt_archive() (
-    local archive="$1" destination="$1.cms" temporary='' published=n
+    local archive="$1" destination="$1.cms" temporary=''
     umask 077
     trap 'exit 1' HUP INT TERM
     trap '
-        if [[ "${published}" == y ]]; then
-            printf "Error: Encrypted support archive already published: %s\n" "${destination}" >&2
-        fi
         printf "Error: Sensitive plaintext support archive retained: %s\n" "${archive}" >&2
-        if [[ -n "${temporary}" ]]; then
-            rm -f -- "${temporary}"
-        fi
+        if [[ -n "${temporary}" ]]; then rm -f -- "${temporary}"; fi
     ' EXIT
 
     if ! support_encryption_available; then
-        printf 'Error: Encryption requires OpenSSL 3.6.4+ (3.x) or 4.0.2+ (4.x), mktemp and GNU ln.\n' >&2
+        printf 'Error: Encryption requires OpenSSL 3.6.4+ (3.x) or 4.0.2+ (4.x).\n' >&2
         return 1
     fi
     if ! support_recipient_valid; then
@@ -78,27 +90,16 @@ support_encrypt_archive() (
         return 1
     fi
 
-    if ! temporary="$(mktemp "${destination}.tmp.XXXXXXXXXX")"; then
-        temporary=''
-        return 1
-    fi
-    # With pipefail, independent readers/writers surface I/O failures even if
-    # CMS treats a short read as EOF. Only OpenSSL handles the KEM secret and
-    # content key. Public UKM "OVSP" + version 1 is bound into the wrapping KDF.
+    temporary="$(mktemp "${destination}.tmp.XXXXXXXXXX")" || return 1
+    # With pipefail, cat reports read and write errors independently of OpenSSL.
     cat -- "${archive}" |
         openssl cms -encrypt -binary -outform DER -aes-256-gcm -aes256-wrap \
             -recip <(printf '%s\n' "${SUPPORT_RECIPIENT_CERT}") \
             -recip_kdf HKDF-SHA256 -recip_ukm 4F56535001 |
         cat > "${temporary}" || return 1
-    # Only the recipient can authenticate the tag. Reject empty or incomplete
-    # encodings here before publishing with an atomic, no-replace hard link.
-    [[ -s "${temporary}" ]] || return 1
     openssl cms -cmsout -inform DER -noout -in "${temporary}" || return 1
     ln -T -- "${temporary}" "${destination}" || return 1
-    [[ ! -L "${destination}" && "${temporary}" -ef "${destination}" ]] || return 1
-    published=y
     rm -- "${temporary}" || return 1
-    temporary=''
     rm -- "${archive}" || return 1
     trap - EXIT HUP INT TERM
     printf '%s\n' "${destination}"

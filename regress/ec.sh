@@ -312,6 +312,7 @@ if [ "${SKIP:-}" != 'run' ]; then
         list 'Openvasd scan'
         print_docker_command_log
         support_pkg
+        support_pkg_encrypted
         clean 'Openvasd scan'
         init_testing
         run

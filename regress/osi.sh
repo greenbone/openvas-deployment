@@ -88,6 +88,7 @@ if [ "${SKIP:-}" != 'run' ]; then
         list 'security-intelligence'
         print_docker_command_log
         support_pkg
+        support_pkg_encrypted
         clean 'security-intelligence'
         init_testing
         run

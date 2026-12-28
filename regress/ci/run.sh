@@ -75,6 +75,22 @@ pushd "$tmp" > /dev/null
     printf '%s  %s\n' "$oras_sum" "$oras_file" | sha256sum -c -
     tar -xzf "$oras_file" oras
     install -m 0755 oras /usr/local/bin/oras
+
+    # Debian 13 ships OpenSSL 3.5. Build a private CLI for the CMS KEM test.
+    if [ "$ID" = debian ] && [ "${SKIP:-}" != run ]; then
+        apt-get install -y --no-install-recommends gcc libc6-dev perl
+        openssl_version=3.6.5
+        openssl_sum=a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98
+        curl -fsSL --retry 3 -o openssl.tgz \
+            "https://github.com/openssl/openssl/releases/download/openssl-${openssl_version}/openssl-${openssl_version}.tar.gz"
+        printf '%s  %s\n' "$openssl_sum" openssl.tgz | sha256sum -c -
+        tar -xzf openssl.tgz
+        pushd "openssl-${openssl_version}" > /dev/null
+            ./Configure no-shared no-tests --openssldir=/etc/ssl
+            make -s -j4 build_sw
+            export SUPPORT_OPENSSL_DIR="${PWD}/apps"
+        popd > /dev/null
+    fi
 popd > /dev/null
 
 # Build
