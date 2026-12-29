@@ -6,13 +6,13 @@ This script is intended for demonstration purposes until the standard deployment
 The utility initializes, updates, starts, stops, and manages an enterprise-container or security-intelligence deployment. It also supports feed synchronization, TLS certificate management, administrator password changes, deployment logs and status, and OpenVASD scanner registration.
 
 > [!IMPORTANT]
-> - After upgrading, please run --init again.
 > - Requires Docker Compose version 2.40.3 or higher.
 > - Requires Bash version 5.1 or higher.
 > - Requires the IPv6 stack to be enabled.
 > - /proc/sys/net/ipv6/bindv6only must be set to 0 to enable dual-stack operation by default.
 
 > [!IMPORTANT]
+> - After upgrading, please run --init again.
 > - OEC:
 >   - ARM64 is not supported yet.
 >   - Should have 16 GB of free RAM and 8 CPU cores.
@@ -31,6 +31,7 @@ The utility initializes, updates, starts, stops, and manages an enterprise-conta
 >   - Support for OpenVAS Enterprise Container Agent component.
 >   - Support for OpenVAS GMP-SSHD
 >   - Support for Logging Backend
+> - Experimental GUI now available via the --gui flag.
 > - If you change the default IPv6 bridge addresses, use only ULA IPv6 addresses for internal container-to-container communication. Do not use other IPv6 address types. Not all containers have IPv6 listeners enabled, so IPv6 connectivity is not guaranteed for every container or service.
 
 ## Table of contents

@@ -32,14 +32,24 @@ PRODUCT=''
 DEV_STAGE_URL_PREFIX=''
 PRODUCT_URL="packages.greenbone.net/openvas-${PRODUCT}${DEV_STAGE_URL_PREFIX}/${PRODUCT}"
 
-# Working dir's
+# =============================================================================
+# set_workspace_paths()
+# =============================================================================
+# Set the workspace and its product-independent log and certificate paths.
+# Arguments: $1 - Required workspace directory. No files are created.
+# Product-specific paths are refreshed by update_globals after product selection.
+set_workspace_paths() {
+    WORKING_DIR="${1:?Error: Working directory is empty}"
+    LOG_DIR="${WORKING_DIR}/${LOG_DIR_NAME}"
+    LOG_DIR_DOCKER="${LOG_DIR}/${LOG_DIR_DOCKER_NAME}"
+    LOG_DIR_SUPPORT_PACKAGE="${LOG_DIR}/${LOG_DIR_SUPPORT_PACKAGE_NAME}"
+    DOCKER_COMMAND_LOG="${LOG_DIR_DOCKER}/${DOCKER_COMMAND_LOG_NAME}"
+    CERT_DIR="${WORKING_DIR}/${CERT_DIR_NAME}"
+    CERT_DIR_OCI="${CERT_DIR}/${CERT_DIR_OCI_NAME}"
+}
+
 WORKING_DIR="$(pwd)/${STORE_DIR_NAME}"
-LOG_DIR="${WORKING_DIR}/${LOG_DIR_NAME}"
-LOG_DIR_DOCKER="${LOG_DIR}/${LOG_DIR_DOCKER_NAME}"
-LOG_DIR_SUPPORT_PACKAGE="${LOG_DIR}/${LOG_DIR_SUPPORT_PACKAGE_NAME}"
-DOCKER_COMMAND_LOG="${LOG_DIR_DOCKER}/${DOCKER_COMMAND_LOG_NAME}"
-CERT_DIR="${WORKING_DIR}/${CERT_DIR_NAME}"
-CERT_DIR_OCI="${CERT_DIR}/${CERT_DIR_OCI_NAME}"
+set_workspace_paths "${WORKING_DIR}"
 CERT_DIR_PRODUCT="${CERT_DIR}/${PRODUCT}"
 ARTIFACT_DIR="${WORKING_DIR}/${ARTIFACT_DIR_NAME}/${PRODUCT}"
 IMAGE_DIR="${WORKING_DIR}/${IMAGE_DIR_NAME}/${PRODUCT}"

@@ -20,7 +20,12 @@ Info:
 
 Usage:
   $0 ACTION [OPTIONS]
+  $0 --gui
   $0 -h | --help
+
+Interactive menu:
+  --gui                          Open the terminal menu (requires dialog).
+                                 Use on its own from the deployment directory.
 
 
 Actions:
