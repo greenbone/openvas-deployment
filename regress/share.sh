@@ -109,3 +109,14 @@ support_pkg() {
     archive="$(openvas-deployment --support-pkg | tail -n 1)"
     tar -tvzf "${archive}"
 }
+
+support_pkg_encrypted() {
+    echo_task 'Test encrypted support pkg'
+
+    local archive extracted
+    archive="$(openvas-deployment --support-pkg --encrypt | tail -n 1)"
+    [[ "${archive}" == *.tar.gz.cms ]]
+    extracted="$(bash support-keys/extract_support_pkg.sh "${archive}")"
+    ls -l "${extracted}"
+    rm -rf -- "${extracted}"
+}

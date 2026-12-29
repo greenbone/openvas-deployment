@@ -75,11 +75,39 @@ pushd "$tmp" > /dev/null
     printf '%s  %s\n' "$oras_sum" "$oras_file" | sha256sum -c -
     tar -xzf "$oras_file" oras
     install -m 0755 oras /usr/local/bin/oras
+
+    # Debian 13 ships OpenSSL 3.5. Build a private CLI for the CMS KEM test.
+    if [ "$ID" = debian ] && [ "${SKIP:-}" != run ]; then
+        apt-get install -y --no-install-recommends gcc libc6-dev perl
+        openssl_version=3.6.5
+        openssl_sum=a2157c2830efdec3788939b00c9b0638306d3f0bbb76dc4832ee503bb397df98
+        curl -fsSL --retry 3 -o openssl.tgz \
+            "https://github.com/openssl/openssl/releases/download/openssl-${openssl_version}/openssl-${openssl_version}.tar.gz"
+        printf '%s  %s\n' "$openssl_sum" openssl.tgz | sha256sum -c -
+        tar -xzf openssl.tgz
+        pushd "openssl-${openssl_version}" > /dev/null
+            ./Configure no-shared no-tests --openssldir=/etc/ssl
+            make -s -j4 build_sw
+            export PATH="${PWD}/apps:${PATH}"
+            export OPENSSL_CONF="${PWD}/apps/openssl.cnf"
+        popd > /dev/null
+    fi
 popd > /dev/null
 
 # Build
 make
 install -m 0755 openvas-deployment /usr/bin/openvas-deployment
+
+# Use a disposable recipient only in the installed CI copy.
+if [ "${SKIP:-}" != run ]; then
+    generator="$PWD/support-keys/gen_support_keys.sh"
+    (cd "$tmp" && bash "$generator" > recipient.sh)
+    sed -i -e "/^readonly SUPPORT_RECIPIENT_CERT=/r $tmp/recipient.sh" \
+        -e '/^readonly SUPPORT_RECIPIENT_CERT=/,/^readonly SUPPORT_RECIPIENT_SPKI_SHA256=/d' \
+        /usr/bin/openvas-deployment
+    ln -sT "$tmp/support.key" support.key
+    trap 'rm -f -- support.key; rm -rf -- "$tmp"' EXIT
+fi
 
 # Run CI
 bash "regress/${1:-ec}.sh"

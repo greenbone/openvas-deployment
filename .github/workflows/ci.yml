@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -31,19 +34,15 @@ jobs:
             runner: self-hosted-generic-vm-amd64
             skip: run
           - product: ec
-            image: debian:12
-            runner: self-hosted-generic-vm-amd64
-          - product: ec
             image: debian:13
             runner: self-hosted-generic-vm-amd64
-            skip: run
           # OEC ARM64
           #- product: ec
           #  image: ubuntu:24.04
           #  runner: self-hosted-generic-vm-arm64
           # OSI
           - product: osi
-            image: debian:12
+            image: debian:13
             runner: self-hosted-generic-vm-amd64
           - product: osi
             image: archlinux:latest
