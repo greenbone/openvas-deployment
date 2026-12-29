@@ -5,7 +5,8 @@
 #
 # If GVMD_ADMIN_PASSWORD is set, its value is written to the secret file.
 # Otherwise, a random password is generated, stored in the secret file, loaded
-# into GVMD_ADMIN_PASSWORD, and displayed to the console.
+# into GVMD_ADMIN_PASSWORD, and displayed to the console. The terminal menu
+# displays the file path instead of printing the password.
 #
 # Arguments:
 #   $1  Optional secrets directory. Defaults to SECRETS_DIR.
@@ -20,7 +21,11 @@ init_secrets_scan() {
     else
         init_secret "GVMD_ADMIN_PASSWORD" gen_password "${secrets_dir}"
         load_secret "GVMD_ADMIN_PASSWORD" "GVMD_ADMIN_PASSWORD" "${secrets_dir}"
-        echo "Your admin password is: ${GVMD_ADMIN_PASSWORD}"
+        if [[ ${GUI_ACTIVE:-n} == y ]]; then
+            echo "Administrator password stored in ${secrets_dir}/GVMD_ADMIN_PASSWORD"
+        else
+            echo "Your admin password is: ${GVMD_ADMIN_PASSWORD}"
+        fi
     fi
 }
 

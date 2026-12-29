@@ -29,6 +29,10 @@ parse_args() {
 
     while [[ $# -gt 0 ]]; do
         case "$1" in
+            --gui)
+                echo 'Error: Use --gui on its own.' >&2
+                exit 2
+                ;;
             --init)
                 MODE='init'
                 shift 1

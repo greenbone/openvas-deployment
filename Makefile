@@ -3,6 +3,10 @@ OUTPUT := openvas-deployment
 SOURCES := \
 	src/global.sh \
 	src/args.sh \
+	src/gui_config.sh \
+	src/gui_theme.sh \
+	src/gui_logo.sh \
+	src/gui.sh \
 	src/semver.sh \
 	src/artifact.sh \
 	src/certs.sh \
