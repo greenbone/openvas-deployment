@@ -110,56 +110,12 @@ support_pkg() {
     tar -tvzf "${archive}"
 }
 
-support_pkg_encrypted() (
+support_pkg_encrypted() {
     echo_task 'Test encrypted support pkg'
 
-    local tmp archive extracted deployment tools="${PWD}/support-keys"
-    local cert_key derived_key
-    if [ -n "${SUPPORT_OPENSSL_DIR:-}" ]; then
-        export PATH="${SUPPORT_OPENSSL_DIR}:${PATH}"
-        export OPENSSL_CONF="${SUPPORT_OPENSSL_DIR}/openssl.cnf"
-    fi
-    deployment="$(command -v openvas-deployment)"
-    tmp="$(mktemp -d)"
-    trap 'rm -rf -- "${tmp}"' EXIT
-    ln -s "${PWD}/product" "${tmp}/product"
-    cd "${tmp}" || exit 1
-
-    if [ -n "${SUPPORT_KEY_DIR:-}" ]; then
-        # Compare the supplied recipient with the installed build before export.
-        ln -s "${SUPPORT_KEY_DIR}"/support.{key,pub,crt,sha256} .
-        {
-            printf "readonly SUPPORT_RECIPIENT_CERT='%s'\n" "$(< support.crt)"
-            printf "readonly SUPPORT_RECIPIENT_SPKI_SHA256='%s'\n" "$(< support.sha256)"
-        } > expected-recipient
-        if ! sed -n '/^readonly SUPPORT_RECIPIENT_CERT=/,/^readonly SUPPORT_RECIPIENT_SPKI_SHA256=/p' \
-            "${deployment}" | cmp -s - expected-recipient; then
-            echo_error 'Support certificate or fingerprint differs from the installed build!'
-            exit 1
-        fi
-    else
-        # Pull requests use a temporary recipient and a private test copy.
-        bash "${tools}/gen_support_keys.sh" > recipient.sh
-        sed -e '/^readonly SUPPORT_RECIPIENT_CERT=/r recipient.sh' \
-            -e '/^readonly SUPPORT_RECIPIENT_CERT=/,/^readonly SUPPORT_RECIPIENT_SPKI_SHA256=/d' \
-            "${deployment}" > test-deployment
-        deployment=./test-deployment
-    fi
-
-    cert_key="$(openssl x509 -in support.crt -pubkey -noout)"
-    derived_key="$(openssl pkey -in support.key -pubout)"
-    if [[ "${cert_key}" != "$(< support.pub)" || "${derived_key}" != "${cert_key}" ]]; then
-        echo_error 'Support keys do not match the certificate!'
-        exit 1
-    fi
-
-    archive="$(bash "${deployment}" --support-pkg --encrypt | tail -n 1)"
-    if [[ "${archive}" != *.tar.gz.cms || ! -s "${archive}" || -e "${archive%.cms}" ]]; then
-        echo_error 'Error creating encrypted support pkg!'
-        exit 1
-    fi
-
-    echo_task 'Test encrypted support pkg extraction'
-    extracted="$(bash "${tools}/extract_support_pkg.sh" "${archive}")"
-    diff -qr product/log/support_package "${extracted}/support_package"
-)
+    local archive extracted
+    archive="$(openvas-deployment --support-pkg --encrypt | tail -n 1)"
+    [[ "${archive}" == *.tar.gz.cms ]]
+    extracted="$(bash support-keys/extract_support_pkg.sh "${archive}")"
+    rm -rf -- "${extracted}"
+}

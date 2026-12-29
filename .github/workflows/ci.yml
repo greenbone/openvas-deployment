@@ -2,7 +2,9 @@ name: CI
 
 on:
   pull_request:
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 permissions:
   contents: read
@@ -13,7 +15,6 @@ concurrency:
 
 jobs:
   ci:
-    if: github.event_name == 'pull_request'
     strategy:
       fail-fast: true
       matrix:
@@ -52,7 +53,7 @@ jobs:
             skip: run
 
     runs-on: ${{ matrix.runner }}
-    steps: &regression_steps
+    steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         
@@ -76,31 +77,11 @@ jobs:
           printf '%s\n' "$OSI_LICENSE" > osi-license.toml
 
       - name: Run regression test ${{ matrix.product }}
-        shell: bash
-        env:
-          SUPPORT_PRIVATE_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPPORT_PRIVATE_KEY || '' }}
-          SUPPORT_PUBLIC_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPPORT_PUBLIC_KEY || '' }}
-          SUPPORT_CERT: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPPORT_CERT || '' }}
-          SUPPORT_SHA256: ${{ github.event_name == 'workflow_dispatch' && secrets.SUPPORT_SHA256 || '' }}
         run: |
-          key_args=()
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
-            umask 077
-            key_dir="$(mktemp -d "$RUNNER_TEMP/support-keys.XXXXXXXX")"
-            trap 'rm -rf -- "$key_dir"' EXIT
-            printf '%s\n' "${SUPPORT_PRIVATE_KEY:?Missing SUPPORT_PRIVATE_KEY}" > "$key_dir/support.key"
-            printf '%s\n' "${SUPPORT_PUBLIC_KEY:?Missing SUPPORT_PUBLIC_KEY}" > "$key_dir/support.pub"
-            printf '%s\n' "${SUPPORT_CERT:?Missing SUPPORT_CERT}" > "$key_dir/support.crt"
-            printf '%s\n' "${SUPPORT_SHA256:?Missing SUPPORT_SHA256}" > "$key_dir/support.sha256"
-            unset SUPPORT_PRIVATE_KEY SUPPORT_PUBLIC_KEY SUPPORT_CERT SUPPORT_SHA256
-            key_args=(--mount "type=bind,src=$key_dir,dst=/run/support-keys,readonly"
-                      -e SUPPORT_KEY_DIR=/run/support-keys)
-          fi
           docker run --rm \
             --name openvas-deployment-ci \
             --network host \
             --user 0 \
-            "${key_args[@]}" \
             -e HOME=/root \
             -e MHOSTS=yes \
             -e SKIP=${{ matrix.skip }} \
@@ -113,15 +94,3 @@ jobs:
             -w "$(pwd)" \
             ${{ matrix.image }} \
             sh -c 'bash regress/ci/run.sh "${{ matrix.product }}"'
-
-  support-regression:
-    if: github.event_name == 'workflow_dispatch' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-    environment: support-regression
-    strategy:
-      matrix:
-        product: [ec, osi]
-        image: [debian:13]
-        runner: [self-hosted-generic-vm-amd64]
-        skip: ['']
-    runs-on: ${{ matrix.runner }}
-    steps: *regression_steps

@@ -311,8 +311,8 @@ if [ "${SKIP:-}" != 'run' ]; then
     if [ "${RUNNER:-}" = 'self-hosted-generic-vm-amd64' ] || [ "${RUNNER:-}" = 'self-hosted-generic-vm-arm64' ]; then
         list 'Openvasd scan'
         print_docker_command_log
-        support_pkg
         support_pkg_encrypted
+        support_pkg
         clean 'Openvasd scan'
         init_testing
         run

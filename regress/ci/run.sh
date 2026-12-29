@@ -88,7 +88,8 @@ pushd "$tmp" > /dev/null
         pushd "openssl-${openssl_version}" > /dev/null
             ./Configure no-shared no-tests --openssldir=/etc/ssl
             make -s -j4 build_sw
-            export SUPPORT_OPENSSL_DIR="${PWD}/apps"
+            export PATH="${PWD}/apps:${PATH}"
+            export OPENSSL_CONF="${PWD}/apps/openssl.cnf"
         popd > /dev/null
     fi
 popd > /dev/null
@@ -96,6 +97,17 @@ popd > /dev/null
 # Build
 make
 install -m 0755 openvas-deployment /usr/bin/openvas-deployment
+
+# Use a disposable recipient only in the installed CI copy.
+if [ "${SKIP:-}" != run ]; then
+    generator="$PWD/support-keys/gen_support_keys.sh"
+    (cd "$tmp" && bash "$generator" > recipient.sh)
+    sed -i -e "/^readonly SUPPORT_RECIPIENT_CERT=/r $tmp/recipient.sh" \
+        -e '/^readonly SUPPORT_RECIPIENT_CERT=/,/^readonly SUPPORT_RECIPIENT_SPKI_SHA256=/d' \
+        /usr/bin/openvas-deployment
+    ln -sT "$tmp/support.key" support.key
+    trap 'rm -f -- support.key; rm -rf -- "$tmp"' EXIT
+fi
 
 # Run CI
 bash "regress/${1:-ec}.sh"
