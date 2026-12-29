@@ -117,5 +117,6 @@ support_pkg_encrypted() {
     archive="$(openvas-deployment --support-pkg --encrypt | tail -n 1)"
     [[ "${archive}" == *.tar.gz.cms ]]
     extracted="$(bash support-keys/extract_support_pkg.sh "${archive}")"
+    ls -l "${extracted}"
     rm -rf -- "${extracted}"
 }
