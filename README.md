@@ -287,21 +287,6 @@ Run the standalone extractor from the directory where you want the logs. For enc
 bash /path/to/openvas-deployment/support-keys/extract_support_pkg.sh support-20261228T120000Z.tar.gz.cms
 ```
 
-The script also accepts plain `.tar.gz` packages without a key. Both formats extract to `./support-20261228T120000Z/` in this example. The script keeps the original package and refuses to overwrite an existing directory.
-
-### Test support package encryption in CI
-
-The full EC and OSI pull request tests generate temporary recipients. To test the embedded recipient, create a GitHub environment named `support-regression`, restrict deployments to the default branch and require reviewer approval. Add the complete contents of each file as an environment secret. Keep the private key out of repository-wide secrets.
-
-| Environment secret | File |
-| --- | --- |
-| `SUPPORT_PRIVATE_KEY` | `support.key` |
-| `SUPPORT_PUBLIC_KEY` | `support.pub` |
-| `SUPPORT_CERT` | `support.crt` |
-| `SUPPORT_SHA256` | `support.sha256` |
-
-Run **Actions → CI → Run workflow** on the default branch. Use clean, isolated self-hosted runners for these jobs. CI mounts the four files read-only and removes them after the run. Both Debian 13 tests check the keys, certificate and fingerprint against the installed build, decrypt the package and compare the extracted diagnostics with the originals.
-
 ## Administrator options
 
 | Option                      | Description                                                                          |
